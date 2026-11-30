@@ -19,8 +19,20 @@ set -uo pipefail
 # 106 actualbudget are deliberately not listed (106 lives on `archive` dir
 # storage as raw, which cannot snapshot). 100 jellyfin set onboot=1 on
 # 2026-09-15 so it is running at 08:15 Sunday.
-LXC_IDS=(107 100 104 200 102 103)   # dns-audit jellyfin wazuh vaultwarden ntfy caddy
-VM_IDS=(101)                        # samba-vm
+#
+# 2026-11-30: coverage extended to every running guest. 108 immich, the arr
+# stack 109-113, 115 checkmk, 116 responder and VMs 106/150 had no patching
+# at all (no unattended-upgrades). The 106 exclusion above is obsolete: it
+# now lives on local-lvm, and VMs are never snapshotted here anyway.
+# 106 runs Docker (Sure); every container is restart=unless-stopped, so a
+# docker-ce upgrade recovers on its own. 150 pbs goes last: dist-upgrade
+# (pbs-no-subscription), nowhere near its 21:00 backup window, and nothing
+# else in the run depends on it. 107 dns-audit is onboot=0, so it is
+# normally skipped as stopped.
+LXC_IDS=(107 100 108 109 110 111 112 113 115 116 104 200 102 103)
+# dns-audit jellyfin immich seerr prowlarr sonarr radarr qbittorrent
+# checkmk responder wazuh vaultwarden ntfy caddy
+VM_IDS=(101 106 150)                # samba-vm budget pbs
 
 SNAPSHOT_LXC=true
 SNAP_NAME="preupdate"
@@ -30,13 +42,16 @@ KEEP_SNAPSHOT=true       # false = drop the snapshot on a clean run
 # ~5x everything else combined), so its snapshot is dropped as soon as its
 # update comes back clean, even with KEEP_SNAPSHOT=true. On a FAILED update
 # it is kept as the rollback point — act on that ntfy alert within the week.
-DROP_SNAPSHOT_IDS=(104)
+# 115 checkmk (RRD writes) is the next heaviest: ~1/4 of 104's write rate by
+# cgroup io.stat on 2026-11-30, so it gets the same treatment.
+DROP_SNAPSHOT_IDS=(104 115)
 # PVE refuses to snapshot containers with host bind mounts ("snapshot feature
 # is not available"): 100 mounts archive/media, 107 mounts archive/dnslogs and
 # archive/models. These are updated with NO rollback point — a deliberate
 # choice made 2026-09-15; recovery is rebuilding from config. The report says
 # so on every run so it never becomes a silent assumption.
-NO_SNAPSHOT_IDS=(100 107)
+# Same for 108 (archive/immich) and 111/112/113 (bulk2t/data), added 2026-11-30.
+NO_SNAPSHOT_IDS=(100 107 108 111 112 113)
 
 # A full thin pool takes every guest on it down, snapshots included. Refuse to
 # snapshot or update a container if the pool is already above these.
@@ -70,6 +85,12 @@ QM_TIMEOUT=1800          # seconds; apt in a VM can genuinely take a while
 declare -A EXPECTED_HOLDS=(
   [host]="wazuh-agent"
   [ct:104]="wazuh-manager wazuh-indexer wazuh-dashboard filebeat"
+  [ct:108]="wazuh-agent"
+  [ct:109]="wazuh-agent"
+  [ct:110]="wazuh-agent"
+  [ct:111]="wazuh-agent"
+  [ct:112]="wazuh-agent"
+  [ct:113]="wazuh-agent"
   [vm:101]="wazuh-agent"
 )
 
@@ -300,7 +321,7 @@ update_host() {
 # ext4 frees stay allocated in the thin pool: vm-104 had 20.4 GiB of them on
 # 2026-09-15. Bind mounts are skipped by pct itself.
 # Lag to know about: a container still holding this run's `preupdate` snapshot
-# (200, 102, 103) keeps its trimmed blocks referenced by that snapshot, so
+# (109, 110, 116, 200, 102, 103) keeps its trimmed blocks referenced by that snapshot, so
 # the pool only gets them back when the snapshot is retired next week.
 trim_cts() {
   local id nm out before after

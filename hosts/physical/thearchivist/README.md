@@ -72,7 +72,7 @@ open: 3
 |---|---|---|
 | [`fan-watchdog/`](fan-watchdog/) | `/usr/local/bin/fan-watchdog.sh`, `fan-watchdog.service` | Quiet manual fan speed via IPMI; hands control back to the BMC at 75 °C or on any bad reading |
 | [`hardware.md`](hardware.md) | — | R710 hardware baseline as acquired |
-| [`homelab-update/`](homelab-update/) | `/usr/local/sbin/homelab-update` + systemd units | Sunday 08:15 patch runner for host, LXCs and samba-vm, with snapshots and hold gates |
+| [`homelab-update/`](homelab-update/) | `/usr/local/sbin/homelab-update` + systemd units | Sunday 08:15 patch runner for host, all running LXCs and VMs 101/106/150, with snapshots and hold gates |
 | [`lxc-dns-ipv6/`](lxc-dns-ipv6/) | each CT's `/etc/sysctl.d/99-no-ipv6-eth0.conf` | Disables IPv6 on container eth0 (AAAA blackhole fix) |
 | [`nightly-poweroff/`](nightly-poweroff/) | `/etc/cron.d/archivist-nightly-off`, `/usr/local/sbin/nightly-poweroff.sh` | 22:55 shutdown with a 07:45 RTC wake alarm |
 | [`ossec-additions.xml`](ossec-additions.xml) | `/var/ossec/etc/ossec.conf` (merged) | Host Wazuh agent additions |
