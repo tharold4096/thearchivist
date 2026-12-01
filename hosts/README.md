@@ -49,6 +49,7 @@ hosts/
 | Host | ID | Address | Ports | Status | Role | Open |
 |---|---|---|---|---|---|---|
 | [vm101-samba](vm/vm101-samba/README.md) | 101 | 192.168.10.120 | 139, 445 | 🟢 running | Family file server — four users, 100 GB quota each | 2 |
+| [vm105-nextcloud](vm/vm105-nextcloud/README.md) | 105 | 192.168.10.152 | 80 | 🟢 running | Family drive — Nextcloud (TurnKey), office suite planned, LAN-only | 9 |
 | [vm106-budget](vm/vm106-budget/README.md) | 106 | 192.168.10.206 | 3000 | 🟢 running | Personal finance — Sure (Rails) in Docker, SimpleFIN sync | 3 |
 | [vm150-pbs](vm/vm150-pbs/README.md) | 150 | 192.168.10.220 | 8007 | 🟢 running | Proxmox Backup Server — datastore store1 on a passed-through 2 TB disk | 1 |
 | [vm210-range-gw](vm/vm210-range-gw/README.md) | 210 | — | — | ⚪ stopped | Attack-range gateway between the lab LAN and the isolated vmbr1 |  |

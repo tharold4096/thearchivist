@@ -49,6 +49,7 @@ open: 1
 | `wazuh.home.arpa` | `192.168.10.204:443` |  |
 | `immich.home.arpa` | `192.168.10.208:2283` |  |
 | `checkmk.home.arpa` | `192.168.10.215:80` |  |
+| `nextcloud.home.arpa` | `https://192.168.10.152` | Upstream is HTTPS because Apache redirects :80. TurnKey self-signed cert, so `tls_insecure_skip_verify`. `header_up Host {host}`, or Nextcloud builds redirects with the IP. Added 2026-11-30 |
 | `actual.home.arpa` | `192.168.10.206:5006` | Stale: Actual Budget retired, nothing listens on 5006 |
 
 _Media-automation routes are documented locally only._
@@ -56,7 +57,7 @@ _Media-automation routes are documented locally only._
 ## Depends on / needed by
 
 - **Needs:** [sentrygate](../../physical/sentrygate/README.md)
-- **Needed by:** [ct100-jellyfin](../ct100-jellyfin/README.md), [ct108-immich](../ct108-immich/README.md), [ct200-vaultwarden](../ct200-vaultwarden/README.md), [vm106-budget](../../vm/vm106-budget/README.md)
+- **Needed by:** [ct100-jellyfin](../ct100-jellyfin/README.md), [ct108-immich](../ct108-immich/README.md), [ct200-vaultwarden](../ct200-vaultwarden/README.md), [vm105-nextcloud](../../vm/vm105-nextcloud/README.md), [vm106-budget](../../vm/vm106-budget/README.md)
 
 ## Configuration in this repo
 
@@ -75,6 +76,7 @@ pct snapshot 103 pre-change-$(date +%F)   # before you edit anything
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-11-30 | change | [Nextcloud behind Caddy, and .well-known unblocked](../../../docs/writeups/changes/2026-11-30-nextcloud-caddy-route.md) | complete |
 | 2026-10-28 | build | [Sure auto-categorization on the responder](../../../docs/writeups/builds/2026-10-28-sure-categorize-responder.md) | complete |
 | 2026-10-12 | build | [Checkmk rollout: host, guests, firewall, web UIs, phone alerts](../../../docs/writeups/builds/2026-10-12-checkmk-rollout.md) | complete |
 | 2026-10-12 | change | [Netdata removed from the Proxmox host](../../../docs/writeups/changes/2026-10-12-netdata-removal.md) | complete |
