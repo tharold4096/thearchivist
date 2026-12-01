@@ -6,8 +6,8 @@ status: planned
 hosts: [ct200-vaultwarden, ct103-caddy]
 tags: [todo, vaultwarden, family]
 summary: "Give each family member their own Vaultwarden account, plus a shared family organization, without a way to lose their vault."
-verified: 2026-11-30
-open: 5
+verified: 2026-12-01
+open: 6
 ---
 
 # To-do: Add family users to Vaultwarden
@@ -21,8 +21,8 @@ open: 5
 | **Wanted** | Each family member has their own vault on the lab's Vaultwarden, plus a shared "Family" organization for common logins |
 | **Why** | Passwords live in one place the family controls, instead of in browsers or notes |
 | **Recommendation** | Invite from the admin panel (`https://vaultwarden.home.arpa/admin`); each person registers with the invited email. Keep `SIGNUPS_ALLOWED=false` |
-| **Depends on** | [Trusted certificates](2026-11-30-trusted-certs-family-devices.md) for the Bitwarden **phone apps**. The web vault and browser extension work once the root is trusted in the browser |
-| **Blockers** | 0 hardware · 2 software · 3 safety |
+| **Depends on** | Nothing since 2026-12-01: the phone apps use Tailscale HTTPS (`*.ts.net`) instead of waiting for [Trusted certificates](2026-11-30-trusted-certs-family-devices.md) |
+| **Blockers** | 0 hardware · 3 software · 3 safety |
 | **Who** | _Not given yet. Tell Claude the names and email addresses when you pick this up; they stay out of this repo._ |
 
 ## Current state
@@ -44,7 +44,10 @@ _None._ CT 200 is idle at 1 core / 512 MiB, and a handful of users adds almost n
 ### Software
 
 - [ ] **No SMTP.** Invites, new-device notices and Emergency Access emails aren't sent. Either accept that (invites still work through the admin panel; tell people in person) or configure an SMTP relay (`<SET-ON-HOST>` app password). Decide before the invites go out.
-- [ ] **Phone apps need a trusted certificate**, so this is blocked by the certificates to-do. The Bitwarden app also needs its server URL set to the self-hosted address, and the phone needs Tailscale to sync away from home. (The vault stays readable offline from the cache.)
+- [ ] **Phone apps need a trusted certificate.** The Bitwarden app also needs its server URL set to the self-hosted address, and the phone needs Tailscale to sync away from home. (The vault stays readable offline from the cache.)
+  - _2026-12-01, bare IP rejected:_ the app worked pointed at the bare IP. Checked over the tailnet: `http://192.168.10.205:8000/alive` → 200, `https://192.168.10.205` refuses. That is plain HTTP straight to Vaultwarden, bypassing Caddy. Tobias is **not willing to accept the unencrypted risk**, so this path is not used. (Tokens and the login hash are cleartext on the Sentry → CT 200 leg, and with Tailscale off, the app would send them to whatever holds `192.168.10.205` on the local Wi-Fi.)
+  - _2026-12-01, fix chosen (Tobias: "I think that is good"):_ **Tailscale HTTPS inside CT 200**, so no longer blocked by the certificates to-do. The tailnet already has HTTPS certificates enabled (`tailscale dns status --all` lists `Certificate Domains`). Tailscale gets a Let's Encrypt cert for `vaultwarden.<tailnet>.ts.net` and renews it, phones trust it with nothing installed, and traffic is encrypted all the way to CT 200. Steps are in the plan sketch. Trade-offs: the name appears in public CT logs (still reachable only from the tailnet), and phones need Tailscale DNS on to resolve it, so the DNS blocker below goes first.
+- [ ] **The always-on VPN is not reliable on phones, and the cause is DNS.** Tobias, 2026-12-01: sometimes his phone loses all internet, Duo pushes and Instagram messages stop, and only turning the VPN off fixes it (Tailscale still shows "Connected"; no exit node in use). Read the same day: the tailnet sends **all** DNS to `sentrygate` (`Resolvers: 100.116.54.77`, no fallback), not just `home.arpa`. From the admin laptop's network that path is relayed (`via DERP(dfw)`; `netcheck`: `MappingVariesByDestIP: true`). When the path or Unbound stalls, every lookup fails. Tobias confirms DNS is the issue, partly caused by the Sentry DNSBL filtering. Fix the DNS setup before family phones keep Tailscale on all the time.
 
 ## Decisions to make
 
@@ -59,6 +62,16 @@ _None._ CT 200 is idle at 1 core / 512 MiB, and a handful of users adds almost n
 3. In person: each one registers with that exact email, sets their master password, enables 2FA, and records the recovery code.
 4. Create the "Family" org, invite members, and confirm them by hand (no email).
 5. Install the browser extension and phone app with the self-hosted URL, and test sync on and off the LAN.
+
+**HTTPS via Tailscale (chosen 2026-12-01; do before step 2, since it changes `DOMAIN`):**
+
+1. `pct snapshot 200 pre-tailscale-$(date +%F)`.
+2. Give CT 200 `/dev/net/tun` and restart it.
+3. Install Tailscale in CT 200 with hostname `vaultwarden` and `tag:vaultwarden`, then `tailscale serve --bg 8000`.
+4. Set `DOMAIN=https://vaultwarden.<tailnet>.ts.net` and restart Vaultwarden.
+5. Close the plain-HTTP port: bind Vaultwarden to `127.0.0.1` and remove the `vaultwarden.home.arpa` route from Caddy (CT 103). Check that `http://192.168.10.205:8000` no longer answers.
+6. Tailnet ACL: family devices reach only `tag:vaultwarden:443`.
+7. Set the server URL in the phone app and browser extension to the `https://…ts.net` address.
 
 ## Done when
 

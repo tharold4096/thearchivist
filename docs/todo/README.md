@@ -17,7 +17,7 @@ Suggested order, because the later ones depend on the earlier ones:
 | # | To-do | Status | Hardware | Software | Safety | Depends on |
 |---|---|---|---|---|---|---|
 | 1 | [Trusted certificates on every family device](2026-11-30-trusted-certs-family-devices.md) (decided: deSEC + Let's Encrypt wildcard; paused 2026-11-30, staying on home.arpa with warnings until a free or paid name is chosen) | paused | 0 | 4 | 3 | — |
-| 2 | [Add family users to Vaultwarden](2026-11-30-vaultwarden-family-users.md) | planned | 0 | 2 | 3 | 1 for the mobile apps |
+| 2 | [Add family users to Vaultwarden](2026-11-30-vaultwarden-family-users.md) | planned | 0 | 3 | 3 | — (phone apps use Tailscale HTTPS instead of 1) |
 | 3 | [Consider retiring the Samba server](2026-11-30-retire-samba.md) | planned (decision) | 1 | 4 | 3 | Nextcloud monitored and backed up |
 | 4 | [Single sign-on for the family apps](2026-11-30-sso-family-apps.md) | planned | 0 | 4 | 4 | 1, and 2 should be finished first |
 
