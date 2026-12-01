@@ -339,6 +339,25 @@ hosts:
     monitored: { checkmk: true, wazuh: "003" }
     backup: vzdump → PBS nightly 21:00
 
+  - slug: vm105-nextcloud
+    name: nextcloud
+    kind: vm
+    vmid: 105
+    runs_on: thearchivist
+    role: Family drive — Nextcloud (TurnKey appliance), office suite planned, LAN-only
+    os: TurnKey Linux Nextcloud appliance (Debian); Nextcloud 34.0.0.12
+    ip: 192.168.10.152
+    resources: { cores: null, memory_mb: null, disk_gb: null }
+    onboot: null
+    status: running
+    ports:
+      - { port: 80,   proto: tcp, service: Apache (Nextcloud), bind: all, via: direct }
+    notes: "Added 2026-11-30 from setup session; resources/onboot/ports not yet read live. Address is inside the DHCP pool (.100-.200); reserve it. VMID 105 also recorded for ct105-nuclei-scanner — confirm which exists."
+    web: http://192.168.10.152
+    depends_on: [sentrygate]
+    monitored: { checkmk: false, wazuh: null }
+    backup: "not checked — confirm VM 105 is in the PBS nightly job"
+
   - slug: vm106-budget
     name: budget
     kind: vm
