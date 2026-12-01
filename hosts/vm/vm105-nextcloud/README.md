@@ -80,6 +80,7 @@ Everything else should be silent. See the [change writeup](../../../docs/writeup
 
 | File | Deployed to | What it does |
 |---|---|---|
+| [`branding/archivist-background.jpg`](branding/archivist-background.jpg) | Nextcloud theming store (`occ theming:config background`) | Burnt-orange instance background; how it was made and deployed: [`branding/README.md`](branding/README.md) |
 | [`CLAUDE-CODE-HANDOFF.md`](CLAUDE-CODE-HANDOFF.md) | — | Brief for Claude Code: audit and remove outbound/public integrations, apply branding |
 
 ## Operating it
