@@ -1,0 +1,40 @@
+<!--
+  Excerpt of /etc/coolwsd/coolwsd.xml on CT 117: only the settings changed from the
+  package default. The full file is NOT in the repo because it holds the admin
+  password hash (<secure_password>); that password lives in Vaultwarden.
+  Backups on the CT: /root/coolwsd.xml.orig (before alias_groups),
+  /root/coolwsd.xml.bak-20261130-precallback (before the move to nextcloud.home.arpa)
+
+  ssl.enable / ssl.termination were set with:
+      coolconfig set ssl.enable false
+      coolconfig set ssl.termination true
+      coolconfig set-admin-password        (admin user: admin)
+-->
+
+<net>
+    <!-- coolwsd's default frame-ancestors only names the WOPI host as "host:*" without a
+         scheme, which didn't match the page the browser actually embeds the editor in
+         ("Document loading failed"). Name the Nextcloud origin explicitly. The first
+         frame-ancestors in the header wins, so the Collabora origin is repeated here too. -->
+    <content_security_policy>
+        frame-ancestors https://nextcloud.home.arpa https://collabora.home.arpa;
+    </content_security_policy>
+</net>
+
+<ssl>
+    <enable type="bool">false</enable>            <!-- Caddy on CT 103 terminates TLS -->
+    <termination type="bool">true</termination>  <!-- advertise https:// URLs in discovery -->
+    <!-- Verify the TLS of WOPI callbacks. CT 117 trusts the Caddy root CA in
+         /usr/local/share/ca-certificates/caddy-local-root-2026.crt -->
+    <ssl_verification type="string">true</ssl_verification>
+</ssl>
+
+<storage><wopi>
+    <!-- mode="groups": only listed hosts may connect. Never "first", which trusts
+         whichever WOPI host connects first after each start. -->
+    <alias_groups mode="groups">
+        <group>
+            <host allow="true">https://nextcloud.home.arpa:443</host>   <!-- vm105-nextcloud via Caddy -->
+        </group>
+    </alias_groups>
+</wopi></storage>

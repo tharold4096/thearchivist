@@ -169,6 +169,7 @@ hosts:
       - { name: immich.home.arpa,      upstream: "192.168.10.208:2283" }
       - { name: checkmk.home.arpa,     upstream: "192.168.10.215:80" }
       - { name: nextcloud.home.arpa,   upstream: "https://192.168.10.152", notes: "TLS to upstream not verified (TurnKey self-signed); header_up Host {host}" }
+      - { name: collabora.home.arpa,   upstream: "192.168.10.217:9980", notes: "Collabora CODE; upstream plain HTTP, ssl.termination" }
       - { name: actual.home.arpa,      upstream: "192.168.10.206:5006", notes: "Stale: Actual Budget retired, nothing listens on 5006" }
     web: null
     depends_on: [sentrygate]
@@ -296,6 +297,26 @@ hosts:
     monitored: { checkmk: false, wazuh: null }
     backup: vzdump → PBS nightly 21:00; LVM snapshots clean-base … pre-phase3
 
+  - slug: ct117-collabora
+    name: collabora
+    kind: lxc
+    vmid: 117
+    runs_on: thearchivist
+    role: Office editor — Collabora Online (CODE) for Nextcloud docs, sheets and slides, LAN-only
+    os: Debian 13
+    ip: 192.168.10.217
+    resources: { cores: 2, memory_mb: 2048, disk_gb: 8 }
+    onboot: true
+    status: running
+    ports:
+      - { port: 22,   proto: tcp, service: sshd,                     bind: all,       via: direct }
+      - { port: 9980, proto: tcp, service: coolwsd (plain HTTP),     bind: all,       via: caddy }
+      - { port: 25,   proto: tcp, service: Postfix (Debian default), bind: localhost, via: none }
+    web: https://collabora.home.arpa
+    depends_on: [ct103-caddy, vm105-nextcloud, sentrygate]
+    monitored: { checkmk: false, wazuh: null }
+    backup: vzdump → PBS nightly 21:00
+
   - slug: ct200-vaultwarden
     name: vaultwarden
     kind: lxc
@@ -358,7 +379,7 @@ hosts:
       - { port: 443,  proto: tcp, service: Apache (Nextcloud), bind: all, via: caddy }
     notes: "All fields read live 2026-11-30 (after the local-only change: Webmin 12321 and Adminer 12322 disabled; ntpd udp/123 bound to all but restrict default ignore). Address is inside the DHCP pool (.100-.200); reserve it. No CT 105 exists, so ct105-nuclei-scanner is stale. https://192.168.10.152 still works directly."
     web: https://nextcloud.home.arpa
-    depends_on: [sentrygate, ct103-caddy]
+    depends_on: [sentrygate, ct103-caddy, ct117-collabora]
     monitored: { checkmk: false, wazuh: null }
     backup: "not checked — confirm VM 105 is in the PBS nightly job"
 

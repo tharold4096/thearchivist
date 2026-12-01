@@ -1,0 +1,8 @@
+# Appended to /etc/caddy/Caddyfile on CT 103 (caddy), 2026-11-30.
+# Backup: /etc/caddy/Caddyfile.bak-20261130-collabora
+# DNS: Unbound host override on sentrygate  collabora.home.arpa -> 192.168.10.201
+# Upstream is plain HTTP: coolwsd runs ssl.enable=false, ssl.termination=true.
+
+collabora.home.arpa {
+   reverse_proxy 192.168.10.217:9980
+}
