@@ -25,7 +25,7 @@ open: 10
 | **App** | Nextcloud 34.0.6 (`occ status`, 2026-11-30; upgraded from 34.0.0.12 the same day) |
 | **Address** | 192.168.10.152 (DHCP lease, **inside the .100–.200 pool**; reservation pending) |
 | **Resources** | 2 cores · 2 GiB RAM · 10 GB root (`local-lvm`) · 200 GB data disk (`archive`, qcow2) |
-| **Web UI** | `https://192.168.10.152` (Caddy route `nextcloud.home.arpa` not built yet) |
+| **Web UI** | <https://nextcloud.home.arpa> via [ct103-caddy](../../lxc/ct103-caddy/README.md). `https://192.168.10.152` still works directly |
 | **Boot** | on boot (`onboot: 1`) |
 | **Monitored by** | **nothing yet** |
 | **Backed up by** | vzdump → PBS nightly 21:00, if VM 105 is in the job (not checked) |
@@ -52,7 +52,7 @@ Read live with `ss -tlnp` / `ss -ulnp` on 2026-11-30, after the [local-only chan
 |---|---|---|---|---|
 | 22 | tcp | sshd | all | in use |
 | 80 | tcp | Apache (redirects to 443) | all | in use |
-| 443 | tcp | Apache, Nextcloud, TurnKey self-signed cert | all | in use |
+| 443 | tcp | Apache, Nextcloud, TurnKey self-signed cert | all | in use; Caddy's upstream |
 | 25 | tcp | Postfix | 127.0.0.1 | local only; outbound delivery disabled |
 | 3306 | tcp | MariaDB | 127.0.0.1 | local only |
 | 6379 | tcp | Redis (also a unix socket) | 127.0.0.1, ::1 | local only |
@@ -73,7 +73,7 @@ Everything else should be silent. See the [change writeup](../../../docs/writeup
 
 ## Depends on / needed by
 
-- **Needs:** [sentrygate](../../physical/sentrygate/README.md) for DNS, NTP and the gateway. Once the route exists it will also need [ct103-caddy](../../lxc/ct103-caddy/README.md).
+- **Needs:** [sentrygate](../../physical/sentrygate/README.md) for DNS (the `nextcloud.home.arpa` override points at Caddy, .201), NTP and the gateway. [ct103-caddy](../../lxc/ct103-caddy/README.md) for the `nextcloud.home.arpa` route.
 - **Needed by:** nothing recorded
 
 ## Configuration in this repo
@@ -122,12 +122,19 @@ occ config:system:set appstoreenabled --value=false --type=boolean
   - `has_internet_connection` stays `true`, because setting it to false also disables push (`notifications/lib/Push.php`).
   - Details: [change writeup](../../../docs/writeups/changes/2026-11-30-nextcloud-local-only.md).
 - **Collabora runs in its own container**, not on this VM.
+- **Behind Caddy (2026-11-30).**
+  - Caddy proxies to Apache's HTTPS port, since port 80 always redirects. It doesn't verify the TurnKey self-signed certificate, and that hop stays on the LAN.
+  - `header_up Host {host}` keeps redirects on `nextcloud.home.arpa`.
+  - Nextcloud has `trusted_proxies = 192.168.10.201`, so brute-force throttling sees real client IPs. It also has `overwriteprotocol = https` and `overwrite.cli.url = https://nextcloud.home.arpa`.
+  - TurnKey's `security.conf` rule `RedirectMatch 404 "/\."` blocked `/.well-known/*`, which broke CalDAV/CardDAV autodiscovery. It now exempts `well-known/`, and other dotfiles still return 404.
+  - Details: [change writeup](../../../docs/writeups/changes/2026-11-30-nextcloud-caddy-route.md).
 - **Branding:** name "The Archivist", primary colour `#cc5500` (lab burnt orange), empty slogan. New users start with an empty Files view (`skeletondirectory` and `templatedirectory` are empty, `defaultapp = files`, and the dashboard, photos, user_status and first-run wizard are disabled).
 
 ## History
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-11-30 | change | [Nextcloud behind Caddy, and .well-known unblocked](../../../docs/writeups/changes/2026-11-30-nextcloud-caddy-route.md) | complete |
 | 2026-11-30 | change | [Make Nextcloud LAN-only and apply lab branding](../../../docs/writeups/changes/2026-11-30-nextcloud-local-only.md) | in-progress (24 h DNS evidence pending) |
 | 2026-11-30 | build | [Nextcloud VM: deploy and unlock TurnKey config](../../../docs/writeups/builds/2026-11-30-nextcloud-deployment.md) | in-progress |
 
@@ -139,7 +146,7 @@ occ config:system:set appstoreenabled --value=false --type=boolean
 - [ ] **Optional Sentry egress rule:** block 192.168.10.152 → WAN except the approved list. Separately, Sentry lets the whole lab send outbound tcp/25 (the firstboot mail reached the recipient's MX before being rejected).
 - [ ] **VMID clash in the docs.** `pct list` on 2026-11-30 shows no CT 105, so [ct105-nuclei-scanner](../../lxc/ct105-nuclei-scanner/README.md) is gone. Retire it in `inventory.yml` and mark its README.
 - [ ] **Address .152 is inside the DHCP pool.** Add a Sentry DHCP reservation (MAC → .152; read it with `qm config 105 | grep net0`), or move it outside the pool and update `trusted_domains`.
-- [ ] **No Caddy route or Unbound override yet** for `nextcloud.home.arpa`. Also set `trusted_proxies`, `overwriteprotocol` and `overwrite.cli.url` (currently `http://localhost`). Fix `.well-known/webfinger` (setup check warning). Remove the stray `192.168.10.225` from `trusted_domains`. The theming URL already points at `https://nextcloud.home.arpa`.
+- [ ] **Stray `192.168.10.225` in `trusted_domains`.** Find out what it was (it's not in the inventory), then remove it: `occ config:system:get trusted_domains`, then `occ config:system:delete trusted_domains <index>`. The Caddy route, proxy settings and `.well-known` were done 2026-11-30.
 - [ ] **Not monitored.** Enroll the Checkmk agent and a Wazuh agent like the other guests.
 - [ ] **PBS coverage not confirmed.** Check that VM 105 is in the nightly vzdump job. The root disk adds 10 GB to the overprovisioned `local-lvm` thin pool (see thinpool-guard).
 - [ ] **Housekeeping not finished:**

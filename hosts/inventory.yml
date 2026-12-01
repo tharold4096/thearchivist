@@ -168,6 +168,7 @@ hosts:
       - { name: wazuh.home.arpa,       upstream: "192.168.10.204:443" }
       - { name: immich.home.arpa,      upstream: "192.168.10.208:2283" }
       - { name: checkmk.home.arpa,     upstream: "192.168.10.215:80" }
+      - { name: nextcloud.home.arpa,   upstream: "https://192.168.10.152", notes: "TLS to upstream not verified (TurnKey self-signed); header_up Host {host}" }
       - { name: actual.home.arpa,      upstream: "192.168.10.206:5006", notes: "Stale: Actual Budget retired, nothing listens on 5006" }
     web: null
     depends_on: [sentrygate]
@@ -354,10 +355,10 @@ hosts:
     ports:
       - { port: 22,   proto: tcp, service: sshd,               bind: all, via: direct }
       - { port: 80,   proto: tcp, service: Apache (redirect),  bind: all, via: direct }
-      - { port: 443,  proto: tcp, service: Apache (Nextcloud), bind: all, via: direct }
-    notes: "All fields read live 2026-11-30 (after the local-only change: Webmin 12321 and Adminer 12322 disabled; ntpd udp/123 bound to all but restrict default ignore). Address is inside the DHCP pool (.100-.200); reserve it. No CT 105 exists, so ct105-nuclei-scanner is stale."
-    web: https://192.168.10.152
-    depends_on: [sentrygate]
+      - { port: 443,  proto: tcp, service: Apache (Nextcloud), bind: all, via: caddy }
+    notes: "All fields read live 2026-11-30 (after the local-only change: Webmin 12321 and Adminer 12322 disabled; ntpd udp/123 bound to all but restrict default ignore). Address is inside the DHCP pool (.100-.200); reserve it. No CT 105 exists, so ct105-nuclei-scanner is stale. https://192.168.10.152 still works directly."
+    web: https://nextcloud.home.arpa
+    depends_on: [sentrygate, ct103-caddy]
     monitored: { checkmk: false, wazuh: null }
     backup: "not checked — confirm VM 105 is in the PBS nightly job"
 
