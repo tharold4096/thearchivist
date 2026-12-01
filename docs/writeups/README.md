@@ -15,6 +15,7 @@ One document per piece of work, newest first. Each file starts with front matter
 
 | Date | Type | Writeup | Status | Open |
 |---|---|---|---|---|
+| 2026-11-30 | build | [Heimdall app launcher on the Caddy CT](builds/2026-11-30-heimdall-app-launcher.md) — Put a phone-style tile launcher at apps.home.arpa, served by PHP-FPM inside the existing Caddy container. The family dashboard is the public front page; the full admin dashboard sits behind a password, and tiles are edited in the browser. | in-progress | 2 |
 | 2026-11-30 | build | [Collabora Online for Nextcloud](builds/2026-11-30-collabora-online.md) — Stood up a self-hosted Collabora Online server (CT 117) behind Caddy and connected it to Nextcloud, so the family's documents, spreadsheets and presentations open and co-edit in the browser without leaving the LAN. | complete | 6 |
 | 2026-11-30 | change | [Put Nextcloud behind Caddy and unblock .well-known](changes/2026-11-30-nextcloud-caddy-route.md) — Added the nextcloud.home.arpa route (HTTPS upstream, Host passed through), set Nextcloud's trusted proxy, and narrowed a TurnKey Apache rule that 404'd every /.well-known URL. | complete |  |
 | 2026-11-30 | change | [Make Nextcloud LAN-only and apply lab branding](changes/2026-11-30-nextcloud-local-only.md) — Updated to 34.0.6, turned off the update checker, app store, lookup server, link previews, breached-password check, Webmin, Adminer and TurnKey cloud crons, moved NTP to Sentry, blocked outbound mail, and branded it The Archivist. Push and Debian security updates kept. | in-progress | 4 |

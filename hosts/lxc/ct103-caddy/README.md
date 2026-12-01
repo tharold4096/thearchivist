@@ -5,27 +5,27 @@ type: host
 status: running
 hosts: [ct103-caddy]
 tags: [lxc]
-summary: "Reverse proxy with an internal CA for every *.home.arpa name"
-verified: 2026-11-12
-open: 1
+summary: "Reverse proxy with an internal CA for every *.home.arpa name, plus the Heimdall app launcher"
+verified: 2026-11-30
+open: 3
 ---
 
 # ct103-caddy
 
-> Reverse proxy with an internal CA for every *.home.arpa name.
+> Reverse proxy with an internal CA for every *.home.arpa name. Also serves the Heimdall app launcher at `apps.home.arpa`.
 
 ## At a glance
 
 | | |
 |---|---|
-| **Role** | Reverse proxy with an internal CA for every *.home.arpa name |
+| **Role** | Reverse proxy with an internal CA for every *.home.arpa name; Heimdall app launcher (PHP-FPM) |
 | **Kind** | LXC container (CT 103) |
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) |
 | **OS** | Debian 13 |
 | **Address** | 192.168.10.201 |
 | **Resources** | 1 core · 512 MiB RAM · 4 GB root |
 | **Boot** | starts with the host |
-| **Status** | running (observed 2026-11-12) |
+| **Status** | running (observed 2026-11-30) |
 | **Monitored by** | Checkmk, Wazuh agent 005 |
 | **Backed up by** | vzdump → PBS nightly 21:00 |
 
@@ -51,6 +51,7 @@ open: 1
 | `checkmk.home.arpa` | `192.168.10.215:80` |  |
 | `nextcloud.home.arpa` | `https://192.168.10.152` | Upstream is HTTPS because Apache redirects :80. TurnKey self-signed cert, so `tls_insecure_skip_verify`. `header_up Host {host}`, or Nextcloud builds redirects with the IP. Added 2026-11-30 |
 | `collabora.home.arpa` | `192.168.10.217:9980` | Collabora CODE ([ct117](../ct117-collabora/README.md)); upstream plain HTTP |
+| `apps.home.arpa` | local PHP-FPM socket | Heimdall app launcher served from this CT (`/opt/Heimdall/public`). Added 2026-11-30 |
 | `actual.home.arpa` | `192.168.10.206:5006` | Stale: Actual Budget retired, nothing listens on 5006 |
 
 _Media-automation routes are documented locally only._
@@ -62,7 +63,10 @@ _Media-automation routes are documented locally only._
 
 ## Configuration in this repo
 
-_None yet. Anything changed on this host goes here, secrets as `<SET-ON-HOST>`._
+- [`caddy-heimdall.caddyfile`](caddy-heimdall.caddyfile): the `apps.home.arpa` site block appended to `/etc/caddy/Caddyfile`.
+- [`heimdall-seed.php`](heimdall-seed.php): the one-shot script that created the `family` user and seeded both dashboards. It writes generated passwords to `/root/heimdall-initial-passwords.txt` (0600), never to stdout. Media-automation tiles come from a local-only list.
+
+Heimdall itself is v2.8.4, installed by adapting the [community-scripts](https://github.com/community-scripts/ProxmoxVE) `heimdall-dashboard` install steps, and lives in `/opt/Heimdall`. Its state is `database/app.sqlite`, `.env` (`APP_KEY` <SET-ON-HOST>) and `storage/app/public/icons/`. The PHP 8.4 FPM pool `www` uses `pm = ondemand` and `max_children 4`, and its socket is owned by `caddy`.
 
 ## Operating it
 
@@ -73,10 +77,21 @@ pct enter 103                        # shell
 pct snapshot 103 pre-change-$(date +%F)   # before you edit anything
 ```
 
+Heimdall (app launcher):
+
+```sh
+pct exec 103 -- systemctl status php8.4-fpm caddy
+pct exec 103 -- cat /opt/Heimdall/.release           # installed Heimdall tag
+pct exec 103 -- sh -c 'tail -n 50 /opt/Heimdall/storage/logs/laravel-$(date +%F).log'
+```
+
+Tiles and users are edited in the web UI: **Switch user → admin**, then the cog (settings), **Items** (tiles) and **Users**. Only the admin user (id 1) can manage users. The `family` user has no password: anyone on the LAN can edit the family tiles, but not the admin dashboard or users.
+
 ## History
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-11-30 | build | [Heimdall app launcher on the Caddy CT](../../../docs/writeups/builds/2026-11-30-heimdall-app-launcher.md) | in-progress |
 | 2026-11-30 | change | [Nextcloud behind Caddy, and .well-known unblocked](../../../docs/writeups/changes/2026-11-30-nextcloud-caddy-route.md) | complete |
 | 2026-10-28 | build | [Sure auto-categorization on the responder](../../../docs/writeups/builds/2026-10-28-sure-categorize-responder.md) | complete |
 | 2026-10-12 | build | [Checkmk rollout: host, guests, firewall, web UIs, phone alerts](../../../docs/writeups/builds/2026-10-12-checkmk-rollout.md) | complete |
@@ -88,3 +103,5 @@ pct snapshot 103 pre-change-$(date +%F)   # before you edit anything
 ## Known issues / follow-ups
 
 - [ ] `actual.home.arpa` route points at 192.168.10.206:5006, where nothing listens (Actual Budget was retired).
+- [ ] Unbound host override on Sentry, `apps.home.arpa → 192.168.10.201`, not added yet.
+- [ ] Heimdall isn't covered by homelab-update: Debian patches PHP, but Heimdall only updates when a release is swapped in by hand (see the build writeup).

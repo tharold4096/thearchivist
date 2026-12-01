@@ -11,6 +11,7 @@ Every document in this repo starts the same way: **YAML front matter**, then an 
 | Patching, upgrading or migrating software versions | [`update.md`](update.md) | `docs/writeups/updates/` | The weekly `homelab-update` run picking up a kernel |
 | Something broke, or looked broken, and you diagnosed it | [`incident.md`](incident.md) | `docs/writeups/incidents/` | WireGuard stall after a Sentry reboot |
 | A new service, tool or capability built from scratch | [`build.md`](build.md) | `docs/writeups/builds/` | The responder, Checkmk rollout |
+| Something you want to build later, with its hardware, software and safety blockers | [`todo.md`](todo.md) | `docs/todo/` | Single sign-on for the family apps |
 | Background a reader needs but that isn't one piece of work (architecture, hardware baseline, investigation notes) | no fixed body; front matter + headings | `docs/overview/` | Network architecture, R710 hardware |
 
 When a piece of work is two of these (an incident whose fix was a config edit), write it as the one that **started** it (incident) and describe the edit inside it. Don't write two docs.

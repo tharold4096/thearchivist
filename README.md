@@ -102,6 +102,7 @@ docs/
   writeups/            one doc per piece of work: builds/ changes/ updates/ incidents/
   build/               the July 2026 build-out series
   overview/            architecture, project plan, background investigations
+  todo/                things wanted but not started, each with hardware/software/safety blockers
   templates/           the template for each writeup type + front-matter rules
 journal/responder/     incident records the responder publishes automatically
 site/                  the Astro site, generated from everything above

@@ -1,0 +1,9 @@
+# Heimdall app launcher (PHP-FPM in this CT, /opt/Heimdall). Added 2026-11-30
+# Appended to /etc/caddy/Caddyfile on CT 103. The FPM pool sets
+# listen.owner/group = caddy so Caddy can use the socket.
+apps.home.arpa {
+   root * /opt/Heimdall/public
+   encode gzip
+   php_fastcgi unix//run/php/php8.4-fpm.sock
+   file_server
+}

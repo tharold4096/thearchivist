@@ -149,7 +149,7 @@ hosts:
     kind: lxc
     vmid: 103
     runs_on: thearchivist
-    role: Reverse proxy with an internal CA for every *.home.arpa name
+    role: Reverse proxy with an internal CA for every *.home.arpa name; Heimdall app launcher
     os: Debian 13
     ip: 192.168.10.201
     resources: { cores: 1, memory_mb: 512, disk_gb: 4 }
@@ -170,8 +170,9 @@ hosts:
       - { name: checkmk.home.arpa,     upstream: "192.168.10.215:80" }
       - { name: nextcloud.home.arpa,   upstream: "https://192.168.10.152", notes: "TLS to upstream not verified (TurnKey self-signed); header_up Host {host}" }
       - { name: collabora.home.arpa,   upstream: "192.168.10.217:9980", notes: "Collabora CODE; upstream plain HTTP, ssl.termination" }
+      - { name: apps.home.arpa,        upstream: "unix//run/php/php8.4-fpm.sock", notes: "Heimdall app launcher served from this CT (/opt/Heimdall)" }
       - { name: actual.home.arpa,      upstream: "192.168.10.206:5006", notes: "Stale: Actual Budget retired, nothing listens on 5006" }
-    web: null
+    web: https://apps.home.arpa
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "005" }
     backup: vzdump → PBS nightly 21:00
