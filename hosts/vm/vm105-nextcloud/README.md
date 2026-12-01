@@ -73,7 +73,7 @@ Everything else should be silent. See the [change writeup](../../../docs/writeup
 
 ## Depends on / needed by
 
-- **Needs:** [sentrygate](../../physical/sentrygate/README.md) for DNS (the `nextcloud.home.arpa` override points at Caddy, .201), NTP and the gateway. [ct103-caddy](../../lxc/ct103-caddy/README.md) for the `nextcloud.home.arpa` route.
+- **Needs:** [sentrygate](../../physical/sentrygate/README.md) for DNS (the `nextcloud.home.arpa` override points at Caddy, .201), NTP and the gateway. [ct103-caddy](../../lxc/ct103-caddy/README.md) for the `nextcloud.home.arpa` route. [ct117-collabora](../../lxc/ct117-collabora/README.md) at `https://collabora.home.arpa` for in-browser editing (`richdocuments`).
 - **Needed by:** nothing recorded
 
 ## Configuration in this repo
@@ -121,19 +121,20 @@ occ config:system:set appstoreenabled --value=false --type=boolean
   - **Kept:** Debian security updates and mobile push.
   - `has_internet_connection` stays `true`, because setting it to false also disables push (`notifications/lib/Push.php`).
   - Details: [change writeup](../../../docs/writeups/changes/2026-11-30-nextcloud-local-only.md).
-- **Collabora runs in its own container**, not on this VM.
+- **Collabora runs in its own container** ([ct117-collabora](../../lxc/ct117-collabora/README.md)), not on this VM; the built-in `richdocumentscode` app was skipped. `richdocuments` points at `https://collabora.home.arpa` with callback URL `https://nextcloud.home.arpa`, and `wopi_allowlist = 192.168.10.217`. The Caddy root CA is trusted in both the system store and `occ security:certificates`.
 - **Behind Caddy (2026-11-30).**
   - Caddy proxies to Apache's HTTPS port, since port 80 always redirects. It doesn't verify the TurnKey self-signed certificate, and that hop stays on the LAN.
   - `header_up Host {host}` keeps redirects on `nextcloud.home.arpa`.
   - Nextcloud has `trusted_proxies = 192.168.10.201`, so brute-force throttling sees real client IPs. It also has `overwriteprotocol = https` and `overwrite.cli.url = https://nextcloud.home.arpa`.
   - TurnKey's `security.conf` rule `RedirectMatch 404 "/\."` blocked `/.well-known/*`, which broke CalDAV/CardDAV autodiscovery. It now exempts `well-known/`, and other dotfiles still return 404.
   - Details: [change writeup](../../../docs/writeups/changes/2026-11-30-nextcloud-caddy-route.md).
-- **Branding:** name "The Archivist", primary colour `#cc5500` (lab burnt orange), empty slogan. New users start with an empty Files view (`skeletondirectory` and `templatedirectory` are empty, `defaultapp = files`, and the dashboard, photos, user_status and first-run wizard are disabled).
+- **Branding:** name "The Archivist", primary colour `#cc5500` (lab burnt orange), empty slogan. The background is a dark-to-burnt-orange gradient image with `background_color = #1c1009` (set 2026-11-30; undo with `occ theming:config background --reset`). New users start with an empty Files view (`skeletondirectory` and `templatedirectory` are empty, `defaultapp = files`, and the dashboard, photos, user_status and first-run wizard are disabled).
 
 ## History
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-11-30 | build | [Collabora Online for Nextcloud](../../../docs/writeups/builds/2026-11-30-collabora-online.md) | complete |
 | 2026-11-30 | change | [Nextcloud behind Caddy, and .well-known unblocked](../../../docs/writeups/changes/2026-11-30-nextcloud-caddy-route.md) | complete |
 | 2026-11-30 | change | [Make Nextcloud LAN-only and apply lab branding](../../../docs/writeups/changes/2026-11-30-nextcloud-local-only.md) | in-progress (24 h DNS evidence pending) |
 | 2026-11-30 | build | [Nextcloud VM: deploy and unlock TurnKey config](../../../docs/writeups/builds/2026-11-30-nextcloud-deployment.md) | in-progress |
@@ -142,7 +143,7 @@ occ config:system:set appstoreenabled --value=false --type=boolean
 
 - [ ] **24 h DNS evidence for the local-only change.** After 2026-12-01 20:00 CST, tally 192.168.10.152 in Sentry's `/var/log/resolver/resolver_YYYYMMDD.log` and paste the result into the [change writeup](../../../docs/writeups/changes/2026-11-30-nextcloud-local-only.md).
 - [ ] **Root mail goes nowhere.** Aliases send root to `/var/mail/root`, and Postfix bounces anything addressed outside (`default_transport = error:`). So cron-apt failures go unseen. Decide on a destination (an ntfy pipe alias fits the lab pattern). Also unsubscribe the address TurnKey's firstboot `secalerts` hook registered with `hub.turnkeylinux.org`.
-- [ ] **Logo/background not set.** Supply the Spartan/Lambda asset, then run `occ theming:config logo <file>`. Install `php-imagick` for favicon generation.
+- [ ] **Logo not set** (the background was set 2026-11-30). Supply the Spartan/Lambda asset, then run `occ theming:config logo <file>`. Install `php-imagick` for favicon generation.
 - [ ] **Optional Sentry egress rule:** block 192.168.10.152 → WAN except the approved list. Separately, Sentry lets the whole lab send outbound tcp/25 (the firstboot mail reached the recipient's MX before being rejected).
 - [ ] **VMID clash in the docs.** `pct list` on 2026-11-30 shows no CT 105, so [ct105-nuclei-scanner](../../lxc/ct105-nuclei-scanner/README.md) is gone. Retire it in `inventory.yml` and mark its README.
 - [ ] **Address .152 is inside the DHCP pool.** Add a Sentry DHCP reservation (MAC → .152; read it with `qm config 105 | grep net0`), or move it outside the pool and update `trusted_domains`.

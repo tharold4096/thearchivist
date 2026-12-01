@@ -42,6 +42,7 @@ hosts/
 | [ct108-immich](lxc/ct108-immich/README.md) | 108 | 192.168.10.208 | 2283, 3003 | 🟢 running | Family photo library (Immich) |  |
 | [ct115-checkmk](lxc/ct115-checkmk/README.md) | 115 | 192.168.10.215 | 80, 111, 8000 | 🟢 running | Monitoring — Checkmk Community, 17 hosts, alerts to ntfy and the responder | 3 |
 | [ct116-responder](lxc/ct116-responder/README.md) | 116 | 192.168.10.216 | 8787 | 🟢 running | AI alert responder — Claude diagnoses Checkmk alerts, one-tap approved fixes; also categorizes Sure transactions | 2 |
+| [ct117-collabora](lxc/ct117-collabora/README.md) | 117 | 192.168.10.217 | 9980 | 🟢 running | Office editor — Collabora Online for Nextcloud docs, sheets and slides | 5 |
 | [ct200-vaultwarden](lxc/ct200-vaultwarden/README.md) | 200 | 192.168.10.205 | 8000 | 🟢 running | Password manager (Bitwarden-compatible) |  |
 
 ## Virtual machines
@@ -49,7 +50,7 @@ hosts/
 | Host | ID | Address | Ports | Status | Role | Open |
 |---|---|---|---|---|---|---|
 | [vm101-samba](vm/vm101-samba/README.md) | 101 | 192.168.10.120 | 139, 445 | 🟢 running | Family file server — four users, 100 GB quota each | 2 |
-| [vm105-nextcloud](vm/vm105-nextcloud/README.md) | 105 | 192.168.10.152 | 80 | 🟢 running | Family drive — Nextcloud (TurnKey), office suite planned, LAN-only | 9 |
+| [vm105-nextcloud](vm/vm105-nextcloud/README.md) | 105 | 192.168.10.152 | 80 | 🟢 running | Family drive — Nextcloud (TurnKey) with Collabora office editing, LAN-only | 9 |
 | [vm106-budget](vm/vm106-budget/README.md) | 106 | 192.168.10.206 | 3000 | 🟢 running | Personal finance — Sure (Rails) in Docker, SimpleFIN sync | 3 |
 | [vm150-pbs](vm/vm150-pbs/README.md) | 150 | 192.168.10.220 | 8007 | 🟢 running | Proxmox Backup Server — datastore store1 on a passed-through 2 TB disk | 1 |
 | [vm210-range-gw](vm/vm210-range-gw/README.md) | 210 | — | — | ⚪ stopped | Attack-range gateway between the lab LAN and the isolated vmbr1 |  |

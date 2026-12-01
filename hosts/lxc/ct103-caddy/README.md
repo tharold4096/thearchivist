@@ -50,6 +50,7 @@ open: 1
 | `immich.home.arpa` | `192.168.10.208:2283` |  |
 | `checkmk.home.arpa` | `192.168.10.215:80` |  |
 | `nextcloud.home.arpa` | `https://192.168.10.152` | Upstream is HTTPS because Apache redirects :80. TurnKey self-signed cert, so `tls_insecure_skip_verify`. `header_up Host {host}`, or Nextcloud builds redirects with the IP. Added 2026-11-30 |
+| `collabora.home.arpa` | `192.168.10.217:9980` | Collabora CODE ([ct117](../ct117-collabora/README.md)); upstream plain HTTP |
 | `actual.home.arpa` | `192.168.10.206:5006` | Stale: Actual Budget retired, nothing listens on 5006 |
 
 _Media-automation routes are documented locally only._
@@ -57,7 +58,7 @@ _Media-automation routes are documented locally only._
 ## Depends on / needed by
 
 - **Needs:** [sentrygate](../../physical/sentrygate/README.md)
-- **Needed by:** [ct100-jellyfin](../ct100-jellyfin/README.md), [ct108-immich](../ct108-immich/README.md), [ct200-vaultwarden](../ct200-vaultwarden/README.md), [vm105-nextcloud](../../vm/vm105-nextcloud/README.md), [vm106-budget](../../vm/vm106-budget/README.md)
+- **Needed by:** [ct100-jellyfin](../ct100-jellyfin/README.md), [ct108-immich](../ct108-immich/README.md), [ct200-vaultwarden](../ct200-vaultwarden/README.md), [ct117-collabora](../ct117-collabora/README.md), [vm105-nextcloud](../../vm/vm105-nextcloud/README.md), [vm106-budget](../../vm/vm106-budget/README.md)
 
 ## Configuration in this repo
 
