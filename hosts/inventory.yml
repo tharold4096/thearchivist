@@ -344,16 +344,19 @@ hosts:
     kind: vm
     vmid: 105
     runs_on: thearchivist
-    role: Family drive — Nextcloud (TurnKey appliance), office suite planned, LAN-only
-    os: TurnKey Linux Nextcloud appliance (Debian); Nextcloud 34.0.0.12
+    role: Family drive "The Archivist" — Nextcloud (TurnKey appliance), LAN-only; Collabora planned as a separate container
+    os: TurnKey Linux Nextcloud 19.0 (Debian 13.6 trixie); Nextcloud 34.0.6
     ip: 192.168.10.152
-    resources: { cores: null, memory_mb: null, disk_gb: null }
-    onboot: null
+    resources: { cores: 2, memory_mb: 2048, disk_gb: 10 }
+    mounts: ["scsi1 archive:200G qcow2 → /var/www/nextcloud-data"]
+    onboot: true
     status: running
     ports:
-      - { port: 80,   proto: tcp, service: Apache (Nextcloud), bind: all, via: direct }
-    notes: "Added 2026-11-30 from setup session; resources/onboot/ports not yet read live. Address is inside the DHCP pool (.100-.200); reserve it. VMID 105 also recorded for ct105-nuclei-scanner — confirm which exists."
-    web: http://192.168.10.152
+      - { port: 22,   proto: tcp, service: sshd,               bind: all, via: direct }
+      - { port: 80,   proto: tcp, service: Apache (redirect),  bind: all, via: direct }
+      - { port: 443,  proto: tcp, service: Apache (Nextcloud), bind: all, via: direct }
+    notes: "All fields read live 2026-11-30 (after the local-only change: Webmin 12321 and Adminer 12322 disabled; ntpd udp/123 bound to all but restrict default ignore). Address is inside the DHCP pool (.100-.200); reserve it. No CT 105 exists, so ct105-nuclei-scanner is stale."
+    web: https://192.168.10.152
     depends_on: [sentrygate]
     monitored: { checkmk: false, wazuh: null }
     backup: "not checked — confirm VM 105 is in the PBS nightly job"

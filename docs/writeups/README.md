@@ -11,10 +11,12 @@ One document per piece of work, newest first. Each file starts with front matter
 | [`../build/`](../build/) | The July 2026 build series |
 | [`../overview/`](../overview/) | Architecture and background |
 
-**17 documents have open follow-ups (36 items).**
+**19 documents have open follow-ups (43 items).**
 
 | Date | Type | Writeup | Status | Open |
 |---|---|---|---|---|
+| 2026-11-30 | change | [Make Nextcloud LAN-only and apply lab branding](changes/2026-11-30-nextcloud-local-only.md) — Updated to 34.0.6, turned off the update checker, app store, lookup server, link previews, breached-password check, Webmin, Adminer and TurnKey cloud crons, moved NTP to Sentry, blocked outbound mail, and branded it The Archivist. Push and Debian security updates kept. | in-progress | 4 |
+| 2026-11-30 | build | [Nextcloud VM: deploy and unlock TurnKey config](builds/2026-11-30-nextcloud-deployment.md) — Deployed Nextcloud 34 as a TurnKey appliance (VM 105), then traced a hidden read-only config lock to a TurnKey drop-in file and unlocked it without loosening the code's permissions. | in-progress | 3 |
 | 2026-11-11 | build | [Omarchy shell plugin: Homelab Status](builds/2026-11-11-omarchy-homelab-status-plugin.md) — Added a bar widget to the laptop that probes ten lab services over Tailscale and shows up/down and latency at a glance. | complete |  |
 | 2026-11-02 | change | [Sure slow pages: 2 Puma workers and 4 cores](changes/2026-11-02-sure-page-speed.md) — Measured first, found Puma single-process CPU was the bottleneck rather than the database, and moved VM 106 to 4 cores with 2 Puma workers. | complete | 1 |
 | 2026-10-28 | build | [Sure auto-categorization on the responder](builds/2026-10-28-sure-categorize-responder.md) — Reused the responder's sandboxed Claude to categorize and rename bank transactions in Sure, with code (not the model) deciding every write; 307 of 377 categorized on the first run. | complete | 1 |
