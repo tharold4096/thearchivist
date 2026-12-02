@@ -24,7 +24,7 @@ open: 10
 | **OS** | TurnKey Linux Nextcloud 19.0 on Debian 13.6 (trixie) |
 | **App** | Nextcloud 34.0.6 (`occ status`, 2026-11-30; upgraded from 34.0.0.12 the same day) |
 | **Address** | 192.168.10.152 (DHCP lease, **inside the .100–.200 pool**; reservation pending) |
-| **Resources** | 2 cores · 2 GiB RAM · 10 GB root (`local-lvm`) · 200 GB data disk (`archive`, qcow2) |
+| **Resources** | 8 cores (`cpu: host`, raised from 2 on 2026-12-02) · 16 GiB RAM (from 2 GiB) · 10 GB root (`local-lvm`) · 200 GB data disk (`archive`, qcow2) |
 | **Web UI** | <https://nextcloud.home.arpa> via [ct103-caddy](../../lxc/ct103-caddy/README.md). `https://192.168.10.152` still works directly |
 | **Boot** | on boot (`onboot: 1`) |
 | **Monitored by** | **nothing yet** |

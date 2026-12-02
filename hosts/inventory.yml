@@ -306,7 +306,7 @@ hosts:
     role: Office editor — Collabora Online (CODE) for Nextcloud docs, sheets and slides, LAN-only
     os: Debian 13
     ip: 192.168.10.217
-    resources: { cores: 2, memory_mb: 2048, disk_gb: 8 }
+    resources: { cores: 6, memory_mb: 4096, disk_gb: 8 }
     onboot: true
     status: running
     ports:
@@ -370,7 +370,7 @@ hosts:
     role: Family drive "The Archivist" — Nextcloud (TurnKey appliance), LAN-only; Collabora planned as a separate container
     os: TurnKey Linux Nextcloud 19.0 (Debian 13.6 trixie); Nextcloud 34.0.6
     ip: 192.168.10.152
-    resources: { cores: 2, memory_mb: 2048, disk_gb: 10 }
+    resources: { cores: 8, memory_mb: 16384, disk_gb: 10 }
     mounts: ["scsi1 archive:200G qcow2 → /var/www/nextcloud-data"]
     onboot: true
     status: running

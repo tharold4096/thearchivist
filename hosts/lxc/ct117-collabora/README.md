@@ -25,7 +25,7 @@ open: 5
 | **OS** | Debian 13 |
 | **App** | `coolwsd 26.04.6.2-1` + `code-brand`, from Collabora's `CODE-deb` apt repo |
 | **Address** | 192.168.10.217/24 (static), gateway 192.168.10.1, DNS 192.168.10.1 |
-| **Resources** | 2 cores · 2 GiB RAM · 512 MiB swap · 8 GB disk (`local-lvm`, 20% used) |
+| **Resources** | 6 cores · 4 GiB RAM (raised from 2 cores / 2 GiB on 2026-12-02, which cleared the admin console's "insufficient hardware resources" warning: coolwsd wants 4 threads per document) · 512 MiB swap · 8 GB disk (`local-lvm`, 20% used) |
 | **Web UI** | `https://collabora.home.arpa` via Caddy. There is no UI at the root, which just returns `OK`. Admin console: `https://collabora.home.arpa/browser/dist/admin/admin.html` (user `admin`, password in Vaultwarden) |
 | **Boot** | onboot yes |
 | **Monitored by** | **nothing yet** |
