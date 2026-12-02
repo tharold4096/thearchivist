@@ -69,7 +69,7 @@ Deployed with a community-scripts helper, which produced a TurnKey Linux applian
 
 ## Follow-ups
 
-- [ ] Move `/var/www/nextcloud-data` onto a data disk on the `archive` mirror before real data arrives (see the host README).
+- [x] Move `/var/www/nextcloud-data` onto a data disk on the `archive` mirror before real data arrives (see the host README). Done: `scsi1` = `archive:105/vm-105-disk-0.qcow2`, 200 GB, ext4, mounted at the datadirectory (verified live 2026-12-02: 182 GB free).
 - [ ] Make it LAN-only and apply the branding: [Claude Code handoff](../../../hosts/vm/vm105-nextcloud/CLAUDE-CODE-HANDOFF.md).
 - [ ] Caddy route, Collabora, monitoring, and confirming PBS coverage (see the host README).
 
