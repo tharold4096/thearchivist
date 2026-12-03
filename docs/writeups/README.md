@@ -11,10 +11,11 @@ One document per piece of work, newest first. Each file starts with front matter
 | [`../build/`](../build/) | The July 2026 build series |
 | [`../overview/`](../overview/) | Architecture and background |
 
-**20 documents have open follow-ups (49 items).**
+**21 documents have open follow-ups (51 items).**
 
 | Date | Type | Writeup | Status | Open |
 |---|---|---|---|---|
+| 2026-12-03 | build | [Spelling and grammar checking in Collabora](builds/2026-12-03-collabora-spellcheck-languagetool.md) — Spellcheck had never worked because CT 117 had no dictionaries. Installed the English Hunspell dictionaries and a self-hosted LanguageTool in the same container, reached through Caddy, so documents get spelling and grammar underlines without text leaving the LAN. | complete | 2 |
 | 2026-11-30 | build | [Heimdall app launcher on the Caddy CT](builds/2026-11-30-heimdall-app-launcher.md) — Put a phone-style tile launcher at apps.home.arpa, served by PHP-FPM inside the existing Caddy container. The family dashboard is the public front page; the full admin dashboard sits behind a password, and tiles are edited in the browser. | in-progress | 2 |
 | 2026-11-30 | build | [Collabora Online for Nextcloud](builds/2026-11-30-collabora-online.md) — Stood up a self-hosted Collabora Online server (CT 117) behind Caddy and connected it to Nextcloud, so the family's documents, spreadsheets and presentations open and co-edit in the browser without leaving the LAN. | complete | 6 |
 | 2026-11-30 | change | [Put Nextcloud behind Caddy and unblock .well-known](changes/2026-11-30-nextcloud-caddy-route.md) — Added the nextcloud.home.arpa route (HTTPS upstream, Host passed through), set Nextcloud's trusted proxy, and narrowed a TurnKey Apache rule that 404'd every /.well-known URL. | complete |  |

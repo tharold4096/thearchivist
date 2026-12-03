@@ -4,12 +4,12 @@ date: 2026-11-30
 type: host
 status: running
 hosts: [ct117-collabora]
-tags: [lxc, collabora, nextcloud, office, wopi]
+tags: [lxc, collabora, nextcloud, office, wopi, languagetool, spellcheck]
 summary: >-
   Collabora Online (CODE) server that lets Nextcloud open and co-edit documents,
   spreadsheets and presentations in the browser, LAN-only behind Caddy.
-verified: 2026-11-30
-open: 5
+verified: 2026-12-03
+open: 7
 ---
 
 # ct117-collabora
@@ -23,7 +23,7 @@ open: 5
 | **Kind** | LXC (unprivileged, `nesting=1`) |
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) (Proxmox CT 117) |
 | **OS** | Debian 13 |
-| **App** | `coolwsd 26.04.6.2-1` + `code-brand`, from Collabora's `CODE-deb` apt repo |
+| **App** | `coolwsd 26.04.6.2-1` + `code-brand`, from Collabora's `CODE-deb` apt repo. Also LanguageTool 6.6 (grammar checker, `languagetool.service` on :8081) on OpenJDK 21 |
 | **Address** | 192.168.10.217/24 (static), gateway 192.168.10.1, DNS 192.168.10.1 |
 | **Resources** | 6 cores · 4 GiB RAM (raised from 2 cores / 2 GiB on 2026-12-02, which cleared the admin console's "insufficient hardware resources" warning: coolwsd wants 4 threads per document) · 512 MiB swap · 8 GB disk (`local-lvm`, 20% used) |
 | **Web UI** | `https://collabora.home.arpa` via Caddy. There is no UI at the root, which just returns `OK`. Admin console: `https://collabora.home.arpa/browser/dist/admin/admin.html` (user `admin`, password in Vaultwarden) |
@@ -37,9 +37,12 @@ open: 5
 Browser ── https://nextcloud.home.arpa ──► Caddy ──► Nextcloud VM 105      (page that embeds the editor)
 Browser ── https://collabora.home.arpa ──► Caddy CT 103 (.201) ──► http://192.168.10.217:9980  coolwsd
 Nextcloud VM 105 ── https://collabora.home.arpa ──► Caddy ──► coolwsd       (fetches /hosting/discovery)
+coolwsd kit ── https://collabora.home.arpa/languagetool/v2 ──► Caddy ──► :8081 LanguageTool  (grammar; prefix stripped)
 coolwsd ── https://nextcloud.home.arpa ──► Caddy ──► Nextcloud             (WOPI callbacks: load/save)
 ```
 
+- **Spelling and grammar.** Spelling uses the local Hunspell dictionaries from `collaboraoffice-dict-*` (English only: `en_US en_GB en_CA` in `allowed_languages`). Grammar goes to LanguageTool in this same CT. coolwsd accepts only an `https://` LanguageTool URL, so the checker is reached through Caddy at `https://collabora.home.arpa/languagetool/v2`, which needs no extra DNS name. Document text never leaves the LAN.
+- CT 117's `/etc/hosts` maps only the short name `collabora` to .217. Proxmox's default line also mapped `collabora.home.arpa` there, so coolwsd's calls to the LanguageTool route hit the CT itself. `/etc/.pve-ignore.hosts` stops Proxmox rewriting the file.
 - Caddy terminates TLS with the lab's internal CA. coolwsd runs plain HTTP (`ssl.enable=false`) but advertises `https://` URLs (`ssl.termination=true`).
 - Every hop uses a `home.arpa` name through Caddy. VM 105 and CT 117 both trust the Caddy root CA, and coolwsd verifies the callback's TLS (`ssl_verification=true`).
 - coolwsd accepts exactly one WOPI host, `https://nextcloud.home.arpa:443` (`alias_groups mode="groups"`). Nextcloud accepts WOPI requests only from `192.168.10.217` (`richdocuments wopi_allowlist`). That works behind Caddy because Nextcloud's `trusted_proxies` includes 192.168.10.201, so it reads the client address from `X-Forwarded-For`.
@@ -54,6 +57,7 @@ Read live with `ss -tlnp` on 2026-11-30:
 |---|---|---|---|---|
 | 22 | tcp | sshd | all | LAN |
 | 9980 | tcp | coolwsd (plain HTTP) | all | LAN; meant to be used only through Caddy |
+| 8081 | tcp | LanguageTool (`java`, plain HTTP, added 2026-12-03) | all | LAN; meant to be used only through Caddy |
 | 25 | tcp | Postfix (Debian default) | localhost | local only |
 
 ## Depends on / depended on by
@@ -67,6 +71,9 @@ Read live with `ss -tlnp` on 2026-11-30:
 |---|---|---|
 | [`caddy-collabora.caddyfile`](caddy-collabora.caddyfile) | appended to `/etc/caddy/Caddyfile` on CT 103 | `collabora.home.arpa` → `192.168.10.217:9980` |
 | [`coolwsd.xml.excerpt`](coolwsd.xml.excerpt) | `/etc/coolwsd/coolwsd.xml` (excerpt only) | SSL off with termination on, callback TLS verification, the CSP `frame-ancestors` and the single allowed WOPI host. The full file holds the admin password hash, so it isn't committed. |
+| [`languagetool/languagetool.service`](languagetool/languagetool.service) | `/etc/systemd/system/languagetool.service` | LanguageTool server on :8081; heap 1 GiB, `MemoryMax=1536M`, `CPUWeight=50` so it can't starve coolwsd |
+| [`languagetool/server.properties`](languagetool/server.properties) | `/etc/languagetool/server.properties` | Cache, text-length and thread limits |
+| [`spellcheck-golive.sh`](spellcheck-golive.sh) | run on thearchivist | Caddy route, dictionaries, coolwsd config, coolwsd restart |
 | — | `/usr/local/share/ca-certificates/caddy-local-root-2026.crt` | The Caddy root CA ("Caddy Local Authority - 2026 ECC Root"), so coolwsd can verify `https://nextcloud.home.arpa` |
 
 ## Operating it
@@ -76,6 +83,11 @@ Read live with `ss -tlnp` on 2026-11-30:
 pct exec 117 -- systemctl status coolwsd
 pct exec 117 -- journalctl -u coolwsd -n 50 --no-pager
 pct exec 117 -- systemctl restart coolwsd        # drops open editing sessions
+pct exec 117 -- systemctl status languagetool    # grammar checker; restarting it doesn't drop sessions
+
+# Is LanguageTool answering? (directly, then the way coolwsd reaches it)
+pct exec 117 -- curl -s --data 'language=en-US&text=This are wrong.' http://127.0.0.1:8081/v2/check | head -c 300
+pct exec 117 -- curl -s https://collabora.home.arpa/languagetool/v2/languages | head -c 100
 
 # Health checks
 pct exec 117 -- curl -s http://localhost:9980/hosting/discovery | head -3
@@ -95,7 +107,7 @@ pct exec 117 -- coolconfig set <key> <value>
 pct exec 117 -- coolconfig set-admin-password
 ```
 
-Snapshots: `pre-config` (packages installed, unconfigured) → `collabora-working` (http callback design, superseded) → `pre-callback-caddy` → **`collabora-working-v2`** (current, open and save verified).
+Snapshots: `pre-config` (packages installed, unconfigured) → `collabora-working` (http callback design, superseded) → `pre-callback-caddy` → **`collabora-working-v2`** (open and save verified) → `pre-agents-2026-12-01` → `pre-languagetool` (2026-12-03, before Java, LanguageTool and dictionaries).
 
 ## Troubleshooting
 
@@ -107,6 +119,8 @@ Snapshots: `pre-config` (packages installed, unconfigured) → `collabora-workin
 | Editor blank or spinning | `urlsrc` isn't https/hostname, or the browser doesn't trust the Caddy CA |
 | Load or save fails with a TLS error in `journalctl -u coolwsd` | CT 117 lost the Caddy root CA, or Caddy's root rotated |
 | Save fails, "access denied" | `wopi_allowlist` doesn't match 192.168.10.217, or `trusted_proxies` no longer includes 192.168.10.201 |
+| No red underlines at all | No `collaboraoffice-dict-*` package is installed, or its language isn't in `allowed_languages`. coolwsd loads dictionaries only at start, so restart it after installing one. `journalctl -u coolwsd \| grep "can't open"` lists the missing ones. |
+| Spelling works but no grammar underlines | `languagetool.service` is down, the Caddy `/languagetool/*` route is missing, or `languagetool.enabled` is false. coolwsd ignores an `http://` base URL. |
 | `collabora.home.arpa` shows only `OK` | Normal. That's coolwsd's root health response. Open documents from Nextcloud. |
 
 ## History
@@ -114,6 +128,7 @@ Snapshots: `pre-config` (packages installed, unconfigured) → `collabora-workin
 | Date | Type | Writeup |
 |---|---|---|
 | 2026-11-30 | build | [Collabora Online for Nextcloud](../../../docs/writeups/builds/2026-11-30-collabora-online.md) |
+| 2026-12-03 | build | [Spelling and grammar checking (Hunspell + LanguageTool)](../../../docs/writeups/builds/2026-12-03-collabora-spellcheck-languagetool.md) |
 
 ## Known issues / follow-ups
 
@@ -121,4 +136,7 @@ Snapshots: `pre-config` (packages installed, unconfigured) → `collabora-workin
 - [ ] **Not in `homelab-update`.** Add `117` to `LXC_IDS` in [`homelab-update`](../../physical/thearchivist/homelab-update/homelab-update) so the Collabora repo gets weekly updates.
 - [ ] **Family phones and other browsers need the Caddy root CA** ("Caddy Local Authority - 2026 ECC Root") installed before the editor frame will load.
 - [ ] **Port 9980 is open to the whole LAN.** Optionally restrict it to Caddy (.201) with an nftables rule in the CT.
+- [x] **Spellcheck go-live.** Done 2026-12-03 with [`spellcheck-golive.sh`](spellcheck-golive.sh). Spelling and grammar confirmed in the browser.
+- [ ] **LanguageTool isn't updated by apt or `homelab-update`.** Check languagetool.org/download a few times a year: unzip the new version beside the old one, repoint `/opt/languagetool`, then `systemctl restart languagetool`.
+- [ ] **Port 8081 (LanguageTool) is open to the whole LAN**, like 9980. Restrict both to Caddy (.201) and localhost in the same nftables rule.
 - [ ] **Root URL shows only `OK`.** Optional: add `redir / /browser/dist/admin/admin.html` to the Caddy route.

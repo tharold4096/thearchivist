@@ -169,7 +169,7 @@ hosts:
       - { name: immich.home.arpa,      upstream: "192.168.10.208:2283" }
       - { name: checkmk.home.arpa,     upstream: "192.168.10.215:80" }
       - { name: nextcloud.home.arpa,   upstream: "https://192.168.10.152", notes: "TLS to upstream not verified (TurnKey self-signed); header_up Host {host}" }
-      - { name: collabora.home.arpa,   upstream: "192.168.10.217:9980", notes: "Collabora CODE; upstream plain HTTP, ssl.termination" }
+      - { name: collabora.home.arpa,   upstream: "192.168.10.217:9980", notes: "Collabora CODE; upstream plain HTTP, ssl.termination. handle_path /languagetool/* → 192.168.10.217:8081 (LanguageTool, 2026-12-03)" }
       - { name: apps.home.arpa,        upstream: "unix//run/php/php8.4-fpm.sock", notes: "Heimdall app launcher served from this CT (/opt/Heimdall)" }
       - { name: actual.home.arpa,      upstream: "192.168.10.206:5006", notes: "Stale: Actual Budget retired, nothing listens on 5006" }
     web: https://apps.home.arpa
@@ -312,6 +312,7 @@ hosts:
     ports:
       - { port: 22,   proto: tcp, service: sshd,                     bind: all,       via: direct }
       - { port: 9980, proto: tcp, service: coolwsd (plain HTTP),     bind: all,       via: caddy }
+      - { port: 8081, proto: tcp, service: LanguageTool (plain HTTP), bind: all,      via: caddy }
       - { port: 25,   proto: tcp, service: Postfix (Debian default), bind: localhost, via: none }
     web: https://collabora.home.arpa
     depends_on: [ct103-caddy, vm105-nextcloud, sentrygate]
