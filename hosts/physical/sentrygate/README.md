@@ -6,8 +6,8 @@ status: running
 hosts: [sentrygate]
 tags: [physical]
 summary: "Inline firewall, router, DNS filter and Tailscale subnet router for the lab LAN"
-verified: 2026-11-12
-open: 4
+verified: 2026-12-05
+open: 2
 ---
 
 # sentrygate
@@ -20,11 +20,11 @@ open: 4
 |---|---|
 | **Role** | Inline firewall, router, DNS filter and Tailscale subnet router for the lab LAN |
 | **Kind** | Physical machine |
-| **OS** | OPNsense 26.7.8_2 (FreeBSD) |
-| **Address** | 192.168.1.223/24 (bge0), 192.168.10.1/24 (em0), 100.116.54.77 (tailscale0) |
+| **OS** | OPNsense 26.7.10p1 (FreeBSD) |
+| **Address** | 192.168.1.223/24 (bge0), 192.168.10.1/24 (igb3), 100.116.54.77 (tailscale0) |
 | **Resources** | Dell Inspiron 530 (2008), Core 2, ~3 GB DDR2, PNY CS900 250 GB SSD |
 | **Web UI** | <https://192.168.10.1> |
-| **Status** | running (observed 2026-11-12) |
+| **Status** | running (observed 2026-12-05) |
 | **Monitored by** | Checkmk, Wazuh agent 001 |
 | **Backed up by** | OPNsense config export (kept off-repo; never committed) |
 
@@ -33,8 +33,12 @@ open: 4
 | Name | Role | Address | Notes |
 |---|---|---|---|
 | `bge0` | WAN | 192.168.1.223/24 | 1000baseT |
-| `em0` | LAN | 192.168.10.1/24 | Onboard 82562V-2 is 10/100 only: caps the lab at ~90 Mbit/s |
-| `tailscale0` | VPN | 100.116.54.77 |  |
+| `igb3` | LAN | 192.168.10.1/24 | Intel I350 quad-port (x16 slot), bottom port; 1000baseT since 2026-12-05 |
+| `tailscale0` | VPN (`opt1`, TailscaleVPN) | 100.116.54.77 | The Tailscale filter rules are attached to `opt1`; if that assignment disappears, they stop applying |
+| `igb0`–`igb2` | spare | — | Same I350 card; unassigned |
+| `em0` | unassigned | — | Onboard 82562V-2 (10/100). Former LAN, kept enabled in the BIOS as a fallback |
+
+> **The I350 has tape on its edge connector, on purpose.** A strip of electrical tape covers gold fingers B5/B6 (SMBus) on the component side. Without it, the board beeps twice ("no memory") and won't POST. Leave it on, and check it's still in place if the card is ever removed. Details: [incident writeup](../../../docs/writeups/incidents/2026-12-05-sentrygate-i350-smbus-no-post.md).
 
 ## Ports
 
@@ -77,6 +81,8 @@ pfctl -ss | wc -l                   # state count
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-05 | incident | [Beeps twice and won't POST with the Intel I350 installed](../../../docs/writeups/incidents/2026-12-05-sentrygate-i350-smbus-no-post.md) | complete |
+| 2026-12-05 | change | [Move the lab LAN to a gigabit Intel I350](../../../docs/writeups/changes/2026-12-05-sentrygate-lan-gigabit-i350.md) | complete |
 | 2026-10-15 | change | [Sentry DNSBL allowlist for the CSCE 3550 gradebot](../../../docs/writeups/changes/2026-10-15-sentrygate-allowlist-gradebot.md) | complete |
 | 2026-10-13 | build | [Responder phase 2: iOS ntfy approval-button spike](../../../docs/writeups/builds/2026-10-13-responder-phase2-ios-approval-spike.md) | complete |
 | 2026-10-12 | build | [Checkmk rollout: host, guests, firewall, web UIs, phone alerts](../../../docs/writeups/builds/2026-10-12-checkmk-rollout.md) | complete |
@@ -98,7 +104,7 @@ pfctl -ss | wc -l                   # state count
 
 ## Known issues / follow-ups
 
-- [ ] Swap missing since the 2026-11-09 reboot: fstab names `/usr/swap0`, the file is gone. `swapinfo -h` is empty.
+- [x] Swap missing since the 2026-11-09 reboot. Resolved: on 2026-12-05 `swapinfo -h` showed `/dev/md98` (2 GB) both before and after a reboot.
 - [ ] `netdata` host override in Unbound points at nothing; delete it.
 - [ ] A broad tailnet → any pass rule shadows narrower Tailscale rules (0 evaluations on the responder rule).
-- [ ] LAN NIC `em0` is 10/100 only (~90 Mbit/s cap); a gigabit PCIe NIC is undecided.
+- [x] LAN NIC `em0` was 10/100 only (~90 Mbit/s cap). Done 2026-12-05: LAN moved to an Intel I350 (`igb3`, 1000baseT). See the [change writeup](../../../docs/writeups/changes/2026-12-05-sentrygate-lan-gigabit-i350.md).

@@ -50,13 +50,13 @@ hosts:
     group: physical
     role: Inline firewall, router, DNS filter and Tailscale subnet router for the lab LAN
     hardware: Dell Inspiron 530 (2008), Core 2, ~3 GB DDR2, PNY CS900 250 GB SSD
-    os: OPNsense 26.7.8_2 (FreeBSD)
+    os: OPNsense 26.7.10p1 (FreeBSD)
     status: running
     formerly: Arch (July 2026 plan name)
     interfaces:
       - { name: bge0, role: WAN, ip: 192.168.1.223/24, network: family-lan, speed: 1000baseT }
-      - { name: em0, role: LAN, ip: 192.168.10.1/24, network: lab-lan, speed: 100baseTX, notes: "Onboard 82562V-2 is 10/100 only: caps the lab at ~90 Mbit/s" }
-      - { name: tailscale0, role: VPN, ip: 100.116.54.77, network: tailnet }
+      - { name: igb3, role: LAN, ip: 192.168.10.1/24, network: lab-lan, speed: 1000baseT, notes: "Intel I350 quad-port (x16 slot), bottom port; since 2026-12-05" }
+      - { name: tailscale0, role: VPN, ip: 100.116.54.77, network: tailnet, notes: "Assigned as opt1 (TailscaleVPN); the Tailscale filter rules hang off opt1" }
     ports:
       - { port: 22,    proto: tcp, service: sshd,       bind: all,          via: tailscale }
       - { port: 53,    proto: tcp/udp, service: Unbound DNS + DNSBL, bind: all, via: direct }

@@ -125,9 +125,8 @@ Secrets never live here. Credentials and ntfy topic names are `<SET-ON-HOST>` pl
 
 ## Still open
 
-The lab is not finished and the docs say so. All 58 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
+The lab is not finished and the docs say so. All 123 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
 
-- The firewall's LAN interface is 10/100 only, which caps the lab at about 90 Mbit/s; a gigabit NIC is undecided.
 - The responder re-diagnoses a flapping alert every time; flap suppression is proposed but not built.
 - A broad Tailscale pass rule on the firewall shadows the narrower per-device rules.
 - Host status on the site is a dated snapshot; a live feed is deferred to a later pass.

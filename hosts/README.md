@@ -26,7 +26,7 @@ hosts/
 
 | Host | ID | Address | Ports | Status | Role | Open |
 |---|---|---|---|---|---|---|
-| [sentrygate](physical/sentrygate/README.md) | — | 192.168.10.1/24 | 53, 67, 80, 123, 161, 443, 3493, 41641 | 🟢 running | Inline firewall, router, DNS filter and Tailscale subnet router for the lab LAN | 4 |
+| [sentrygate](physical/sentrygate/README.md) | — | 192.168.10.1/24 | 53, 67, 80, 123, 161, 443, 3493, 41641 | 🟢 running | Inline firewall, router, DNS filter and Tailscale subnet router for the lab LAN | 2 |
 | [thearchivist](physical/thearchivist/README.md) | — | 192.168.10.202/24 | 111, 3128, 8006 | 🟢 running | Proxmox VE hypervisor running every lab service | 3 |
 
 ## LXC containers

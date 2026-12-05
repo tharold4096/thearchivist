@@ -19,7 +19,7 @@ open: 6
 | | |
 |---|---|
 | **Wanted** | Guest system disks (and their databases) on fast storage with room to grow |
-| **Why** | `local-lvm` is 69.5% full with 2.36 GiB free in the VG, and it sits on a DRAM-less SATA SSD that the PERC 6/i links at 1.5 Gb/s and can't TRIM. Once the gigabit NIC lands in Sentry, disk becomes the next limit for multi-user Nextcloud |
+| **Why** | `local-lvm` is 69.5% full with 2.36 GiB free in the VG, and it sits on a DRAM-less SATA SSD that the PERC 6/i links at 1.5 Gb/s and can't TRIM. With Sentry's LAN at gigabit since 2026-12-05, disk is the next limit for multi-user Nextcloud |
 | **Recommendation** | A 1 TB TLC NVMe drive with DRAM (or a used enterprise NVMe with power-loss protection) on a ~$10 PCIe adapter in a free PCIe 2.0 x8 slot, as a new thin pool. Proxmox itself stays on the PNY SSD, because the R710 BIOS can't boot from NVMe |
 | **Depends on** | — (independent of the Sentry NIC swap) |
 | **Blockers** | 2 hardware · 2 software · 2 safety |

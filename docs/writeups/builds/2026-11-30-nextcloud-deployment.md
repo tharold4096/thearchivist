@@ -10,7 +10,7 @@ summary: >-
   Drive replacement, then traced a hidden read-only config lock to a TurnKey
   drop-in file and unlocked it without loosening the code's permissions.
 verified: 2026-11-30
-open: 3
+open: 2
 ---
 
 # Nextcloud VM: deploy and unlock TurnKey config
