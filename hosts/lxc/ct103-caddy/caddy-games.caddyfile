@@ -1,0 +1,11 @@
+# Game Vibes: static browser games from /srv/games in this CT.
+# Append to /etc/caddy/Caddyfile on CT 103.
+# DNS: Unbound host override on sentrygate  games.home.arpa -> 192.168.10.201
+games.home.arpa {
+   tls internal
+   root * /srv/games
+   encode gzip
+   # Browsers check for a newer copy each time, so an updated game shows up at once.
+   header Cache-Control no-cache
+   file_server
+}

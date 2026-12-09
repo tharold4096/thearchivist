@@ -171,6 +171,7 @@ hosts:
       - { name: nextcloud.home.arpa,   upstream: "https://192.168.10.152", notes: "TLS to upstream not verified (TurnKey self-signed); header_up Host {host}" }
       - { name: collabora.home.arpa,   upstream: "192.168.10.217:9980", notes: "Collabora CODE; upstream plain HTTP, ssl.termination" }
       - { name: apps.home.arpa,        upstream: "unix//run/php/php8.4-fpm.sock", notes: "Heimdall app launcher served from this CT (/opt/Heimdall)" }
+      - { name: games.home.arpa,       upstream: "/srv/games", notes: "Game Vibes: static browser games served from this CT, no login" }
       - { name: actual.home.arpa,      upstream: "192.168.10.206:5006", notes: "Stale: Actual Budget retired, nothing listens on 5006" }
     web: https://apps.home.arpa
     depends_on: [sentrygate]
