@@ -21,6 +21,7 @@ Suggested order, because the later ones depend on the earlier ones:
 | 3 | [Consider retiring the Samba server](2026-11-30-retire-samba.md) | planned (decision) | 1 | 4 | 3 | Nextcloud monitored and backed up |
 | 4 | [Single sign-on for the family apps](2026-11-30-sso-family-apps.md) | planned | 0 | 4 | 4 | 1, and 2 should be finished first |
 | 5 | [Fast SSD storage for guest disks (NVMe on a PCIe card)](2026-12-02-nvme-guest-storage.md) | planned | 2 | 2 | 2 | — |
+| 6 | [Per-device network traffic history (NetFlow collector)](2026-12-17-network-flow-history.md) (collecting since 2026-12-17; watching Sentry load) | in-progress | 1 | 1 | 1 | — |
 
 ## Done
 

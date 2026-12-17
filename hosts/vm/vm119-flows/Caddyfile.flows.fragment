@@ -1,0 +1,7 @@
+flows.home.arpa {
+   # Akvorado traffic history on VM 119. Flow data names every guest destination: keep auth on, never Funnel.
+   basic_auth {
+      tobias <SET-ON-HOST>   # bcrypt hash from `caddy hash-password`; plaintext in /root/flows-console-password on CT 103
+   }
+   reverse_proxy 192.168.10.219:8081
+}

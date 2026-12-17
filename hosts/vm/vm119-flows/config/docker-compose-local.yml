@@ -1,0 +1,20 @@
+# Lab overrides for VM 119 (flows). Bundle original kept as docker-compose-local.yml.dist.
+services:
+  # Xeon E5645 has no AVX2; ClickHouse >= 26.6 dies with "Illegal instruction".
+  # 26.3 is the last LTS that runs here. Support ends ~spring 2027 (see to-do).
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.3
+  # NetFlow only; no IPFIX/sFlow.
+  akvorado-inlet:
+    ports: !override
+      - 2055:2055/udp
+  # No BMP routing feed; do not publish 10179.
+  akvorado-outlet:
+    ports: !reset []
+  # Keep Kafka UI and the Traefik dashboard off the public entrypoint.
+  kafka-ui:
+    labels:
+      - traefik.http.routers.kafka-ui.entrypoints=private
+  traefik:
+    labels:
+      - traefik.http.routers.traefik.entrypoints=private

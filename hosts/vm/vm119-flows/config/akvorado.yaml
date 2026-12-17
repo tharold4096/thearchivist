@@ -1,0 +1,38 @@
+---
+# Lab settings for VM 119 (flows). Original bundle file kept as akvorado.yaml.dist.
+kafka:
+  topic: flows
+  brokers:
+    - kafka:9092
+  topic-configuration:
+    num-partitions: 8
+    replication-factor: 1
+    config-entries:
+      segment.bytes: 1073741824
+      retention.ms: 86400000 # 1 day buffer for ClickHouse
+      cleanup.policy: delete
+      compression.type: producer
+
+clickhousedb:
+  servers:
+    - clickhouse:9000
+
+clickhouse:
+  orchestrator-url: http://akvorado-orchestrator:8080
+  prometheus-endpoint: /metrics
+  asns: {}
+  # Retention (to-do 2026-12-17): 90 days of per-flow detail, 1 year of 5-minute totals,
+  # hourly totals kept forever.
+  resolutions:
+    - interval: 0
+      ttl: 2160h  # 90 days
+    - interval: 1m
+      ttl: 720h   # 30 days
+    - interval: 5m
+      ttl: 8760h  # 1 year
+    - interval: 1h
+      ttl: 0      # forever
+
+inlet: !include "inlet.yaml"
+outlet: !include "outlet.yaml"
+console: !include "console.yaml"
