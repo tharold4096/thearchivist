@@ -11,11 +11,11 @@ One document per piece of work, newest first. Each file starts with front matter
 | [`../build/`](../build/) | The July 2026 build series |
 | [`../overview/`](../overview/) | Architecture and background |
 
-**25 documents have open follow-ups (60 items).**
+**25 documents have open follow-ups (59 items).**
 
 | Date | Type | Writeup | Status | Open |
 |---|---|---|---|---|
-| 2026-12-18 | change | [Checkmk, Wazuh and weekly patching for every running guest](changes/2026-12-18-monitoring-patching-coverage.md) — Closed the gaps so every running server guest is in Checkmk, Wazuh and the weekly homelab-update run: enrolled VMs 105, 118 and 119 and CT 107, added CT 117 and three VMs to the patch runner, and removed monitoring entries for guests that no longer exist. | complete | 3 |
+| 2026-12-18 | change | [Checkmk, Wazuh and weekly patching for every running guest](changes/2026-12-18-monitoring-patching-coverage.md) — Closed the gaps so every running server guest is in Checkmk, Wazuh and the weekly homelab-update run: enrolled VMs 105, 118 and 119 and CT 107, added CT 117 and three VMs to the patch runner, and removed monitoring entries for guests that no longer exist. | complete | 2 |
 | 2026-12-17 | build | [Flows: per-guest traffic history with Akvorado and NetFlow from Sentry](builds/2026-12-17-flows-akvorado-netflow.md) — Built VM 119 as an Akvorado NetFlow collector fed by Sentry Gate, so any past traffic spike can be broken down by guest, remote network, country and port; the first real spike was traced to qBittorrent seeding within minutes. | in-progress | 3 |
 | 2026-12-13 | build | [Burrow: a fenced, tailnet-only VM for a private site](builds/2026-12-13-burrow-couple-site.md) — Built VM 118 to host "Our burrow", a private two-person web app, reachable only on the tailnet through Tailscale Serve, with a Proxmox firewall fence that treats the rest of the lab as hostile. | complete | 3 |
 | 2026-12-05 | change | [Move the lab LAN to a gigabit Intel I350 on sentrygate](changes/2026-12-05-sentrygate-lan-gigabit-i350.md) — Moved Sentry Gate's LAN from the onboard 10/100 port (em0) to port 4 of a new Intel I350 quad-port card (igb3), which lifts the lab's ~90 Mbit/s cap. The console reassignment dropped the Tailscale interface and left the lab route on em0, and both were fixed the same afternoon. | complete | 1 |

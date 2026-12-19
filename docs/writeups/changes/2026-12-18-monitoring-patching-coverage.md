@@ -8,7 +8,7 @@ tags: [checkmk, wazuh, homelab-update, monitoring, patching]
 summary: >-
   Closed the gaps so every running server guest is in Checkmk, Wazuh and the weekly homelab-update run: enrolled VMs 105, 118 and 119 and CT 107, added CT 117 and three VMs to the patch runner, and removed monitoring entries for guests that no longer exist.
 verified: 2026-12-18
-open: 3
+open: 2
 ---
 
 # Checkmk, Wazuh and weekly patching for every running guest
@@ -110,6 +110,6 @@ cp /usr/local/sbin/homelab-update.bak-pre-coverage-20261218 /usr/local/sbin/home
 
 ## Follow-ups
 
-- [ ] **Thin pool is at 74.82 %**, against the 75 % limit in `homelab-update` (`POOL_MAX_DATA`). If it crosses before Sunday 08:17, the run refuses to snapshot or update LXCs. Free space or trim first (the thin-pool trim fix is still not on the host).
+- [x] **Thin pool is at 74.82 %**, against the 75 % limit in `homelab-update` (`POOL_MAX_DATA`). If it crosses before Sunday 08:17, the run refuses to snapshot or update LXCs. Free space or trim first (the thin-pool trim fix is still not on the host). Done 2026-12-18: `/root/cheatsheets/trim.sh` ([repo copy](../../../hosts/physical/thearchivist/cheatsheets/trim.sh)) now finds every running CT on local-lvm (CT 107 and 117 were missing from its fixed list) and every VM disk with `discard=on`. Running it took the pool from 74.81 % to **72.15 %**. VM 106 is skipped because its disk lacks `discard=on`.
 - [ ] **CT 107 has no DHCP reservation** (192.168.10.170 from the pool), and Checkmk monitors it by that address.
 - [ ] **First real weekly run** (Sunday 2026-12-20): check the report for 105, 117, 118 and 119, especially that TurnKey's packages and Collabora's CODE repo upgrade cleanly.
