@@ -2,7 +2,7 @@
 
 Every machine in the lab, one folder each. The folder holds the host's summary (`README.md`) and every config fragment deployed on it. The same data in machine-readable form is [`inventory.yml`](inventory.yml); the website reads that file.
 
-_All values read live on 2026-11-12. Arr-stack containers (CT 109–114) are documented locally only._
+_All values read live on 2026-11-12, except CT 107, VM 118 and VM 119 (2026-12-18). Arr-stack containers (CT 109–114) are documented locally only._
 
 ```text
 hosts/
@@ -38,9 +38,9 @@ hosts/
 | [ct103-caddy](lxc/ct103-caddy/README.md) | 103 | 192.168.10.201 | 80, 443 | 🟢 running | Reverse proxy with an internal CA for every *.home.arpa name | 1 |
 | [ct104-wazuh](lxc/ct104-wazuh/README.md) | 104 | 192.168.10.204 | 443, 1514, 1515, 55000 | 🟢 running | SIEM — Wazuh manager, indexer and dashboard | 1 |
 | [ct105-nuclei-scanner](lxc/ct105-nuclei-scanner/README.md) | 105 | dhcp | — | ⚪ stopped | Vulnerability scanner (Nuclei), run on demand |  |
-| [ct107-dns-audit](lxc/ct107-dns-audit/README.md) | 107 | dhcp | — | ⚪ stopped | DNS accountability — attests Sentry's blocking config and reviews DNS logs | 1 |
+| [ct107-dns-audit](lxc/ct107-dns-audit/README.md) | 107 | dhcp (.170) | — | 🟢 running | DNS accountability — attests Sentry's blocking config and reviews DNS logs | 1 |
 | [ct108-immich](lxc/ct108-immich/README.md) | 108 | 192.168.10.208 | 2283, 3003 | 🟢 running | Family photo library (Immich) |  |
-| [ct115-checkmk](lxc/ct115-checkmk/README.md) | 115 | 192.168.10.215 | 80, 111, 8000 | 🟢 running | Monitoring — Checkmk Community, 17 hosts, alerts to ntfy and the responder | 3 |
+| [ct115-checkmk](lxc/ct115-checkmk/README.md) | 115 | 192.168.10.215 | 80, 111, 8000 | 🟢 running | Monitoring — Checkmk Community, 23 hosts, alerts to ntfy and the responder | 3 |
 | [ct116-responder](lxc/ct116-responder/README.md) | 116 | 192.168.10.216 | 8787 | 🟢 running | AI alert responder — Claude diagnoses Checkmk alerts, one-tap approved fixes; also categorizes Sure transactions | 2 |
 | [ct117-collabora](lxc/ct117-collabora/README.md) | 117 | 192.168.10.217 | 9980 | 🟢 running | Office editor — Collabora Online for Nextcloud docs, sheets and slides | 5 |
 | [ct200-vaultwarden](lxc/ct200-vaultwarden/README.md) | 200 | 192.168.10.205 | 8000 | 🟢 running | Password manager (Bitwarden-compatible) |  |
@@ -52,6 +52,8 @@ hosts/
 | [vm101-samba](vm/vm101-samba/README.md) | 101 | 192.168.10.120 | 139, 445 | 🟢 running | Family file server — four users, 100 GB quota each | 2 |
 | [vm105-nextcloud](vm/vm105-nextcloud/README.md) | 105 | 192.168.10.152 | 80 | 🟢 running | Family drive — Nextcloud (TurnKey) with Collabora office editing, LAN-only | 9 |
 | [vm106-budget](vm/vm106-budget/README.md) | 106 | 192.168.10.206 | 3000 | 🟢 running | Personal finance — Sure (Rails) in Docker, SimpleFIN sync | 3 |
+| [vm118-couple](vm/vm118-couple/README.md) | 118 | 192.168.10.218 | 443 (tailnet only) | 🟢 running | "Our burrow" — private two-person web app, tailnet-only via Tailscale Serve, fenced from the LAN | 3 |
+| [vm119-flows](vm/vm119-flows/README.md) | 119 | 192.168.10.219 | 2055/udp, 8081 | 🟢 running | Traffic history — Akvorado NetFlow collector fed by Sentry | 1 |
 | [vm150-pbs](vm/vm150-pbs/README.md) | 150 | 192.168.10.220 | 8007 | 🟢 running | Proxmox Backup Server — datastore store1 on a passed-through 2 TB disk | 1 |
 | [vm210-range-gw](vm/vm210-range-gw/README.md) | 210 | — | — | ⚪ stopped | Attack-range gateway between the lab LAN and the isolated vmbr1 |  |
 | [vm211-target-juice](vm/vm211-target-juice/README.md) | 211 | — | — | ⚪ stopped | Deliberately vulnerable target (OWASP Juice Shop) on the isolated range only |  |

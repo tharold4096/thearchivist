@@ -2,11 +2,11 @@
 title: "ct107-dns-audit — DNS accountability"
 date: 2026-09-15
 type: host
-status: stopped
+status: running
 hosts: [ct107-dns-audit]
 tags: [lxc]
 summary: "DNS accountability — attests Sentry's blocking config and reviews DNS logs"
-verified: 2026-11-12
+verified: 2026-12-18
 open: 1
 ---
 
@@ -21,18 +21,21 @@ open: 1
 | **Role** | DNS accountability — attests Sentry's blocking config and reviews DNS logs |
 | **Kind** | LXC container (CT 107) |
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) |
-| **OS** | not checked (stopped) |
-| **Address** | dhcp |
+| **OS** | Debian 13 (trixie) |
+| **Address** | dhcp (192.168.10.170 on 2026-12-18, no reservation) |
 | **Resources** | 6 cores · 8 GiB RAM · 32 GB root |
 | **Mounts** | `/mnt/pve/archive/dnslogs → /srv/dnslogs`<br>`/mnt/pve/bulk2t/models → /srv/models` |
-| **Boot** | **manual start** (onboot 0) |
-| **Status** | stopped (observed 2026-11-12) |
-| **Monitored by** | Wazuh agent 007 |
+| **Boot** | onboot yes |
+| **Status** | running, onboot yes (observed 2026-12-18) |
+| **Monitored by** | Checkmk agent (since 2026-12-18) · Wazuh agent 007 |
 | **Backed up by** | vzdump → PBS nightly 21:00 |
 
 ## Ports
 
-_No listening ports recorded (stopped or client)._
+| Port | Proto | Service | Bound to | Reachable from |
+|---|---|---|---|---|
+| 22 | tcp | sshd | all | LAN |
+| 6556 | tcp | Checkmk agent | all | LAN |
 
 ## Depends on / needed by
 
@@ -65,4 +68,5 @@ pct snapshot 107 pre-change-$(date +%F)   # before you edit anything
 
 ## Known issues / follow-ups
 
-- [ ] `onboot: 0`: attestation doesn't run after a power cycle unless started by hand.
+- [x] `onboot: 0`: attestation doesn't run after a power cycle unless started by hand. Verified fixed 2026-12-18: `onboot: 1`, `dnsaudit-attest.timer` and `dnsaudit-watch.timer` enabled and firing.
+- [ ] **No DHCP reservation.** It gets 192.168.10.170 from the pool, and Checkmk (since 2026-12-18) monitors it by that address. Add a Sentry DHCP reservation for MAC `BC:24:11:BB:5B:DD`, or the host check breaks when the lease changes.

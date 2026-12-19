@@ -27,12 +27,19 @@ set -uo pipefail
 # 106 runs Docker (Sure); every container is restart=unless-stopped, so a
 # docker-ce upgrade recovers on its own. 150 pbs goes last: dist-upgrade
 # (pbs-no-subscription), nowhere near its 21:00 backup window, and nothing
-# else in the run depends on it. 107 dns-audit is onboot=0, so it is
-# normally skipped as stopped.
-LXC_IDS=(107 100 108 109 110 111 112 113 115 116 104 200 102 103)
+# else in the run depends on it.
+#
+# 2026-12-18: 117 collabora (Collabora's CODE-deb repo), and VMs 105 nextcloud
+# (TurnKey; apt only, the Nextcloud app itself is upgraded by hand with the
+# tarball method), 118 couple and 119 flows (Docker, all containers
+# restart=unless-stopped; ClickHouse is pinned by image tag, not apt).
+# 107 dns-audit is onboot=1 again since 2026-12, so it is updated weekly.
+# 118 and 119 also run unattended-upgrades; the lock timeout in APT_OPTS
+# keeps a collision with it from failing the run.
+LXC_IDS=(107 100 108 109 110 111 112 113 115 116 117 104 200 102 103)
 # dns-audit jellyfin immich seerr prowlarr sonarr radarr qbittorrent
-# checkmk responder wazuh vaultwarden ntfy caddy
-VM_IDS=(101 106 150)                # samba-vm budget pbs
+# checkmk responder collabora wazuh vaultwarden ntfy caddy
+VM_IDS=(101 106 105 118 119 150)    # samba-vm budget nextcloud couple flows pbs
 
 SNAPSHOT_LXC=true
 SNAP_NAME="preupdate"
@@ -92,9 +99,14 @@ declare -A EXPECTED_HOLDS=(
   [ct:112]="wazuh-agent"
   [ct:113]="wazuh-agent"
   [vm:101]="wazuh-agent"
+  [ct:117]="wazuh-agent"
+  [vm:105]="wazuh-agent"
+  [vm:118]="wazuh-agent"
+  [vm:119]="wazuh-agent"
 )
 
 APT_OPTS=(-y
+  -o DPkg::Lock::Timeout=600
   -o Dpkg::Options::=--force-confdef
   -o Dpkg::Options::=--force-confold)
 

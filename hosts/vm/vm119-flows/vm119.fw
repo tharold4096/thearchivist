@@ -1,0 +1,34 @@
+[OPTIONS]
+
+enable: 1
+policy_in: DROP
+policy_out: DROP
+dhcp: 0
+ndp: 0
+radv: 0
+macfilter: 1
+ipfilter: 1
+log_level_out: info
+
+[IPSET ipfilter-net0] # only its own address
+
+192.168.10.219
+
+[RULES]
+
+IN ACCEPT -source 192.168.10.1 -p udp -dport 2055 -log nolog # NetFlow v9 from Sentry
+IN ACCEPT -source 192.168.10.201 -p tcp -dport 8081 -log nolog # Akvorado console via Caddy
+IN ACCEPT -source 192.168.10.1 -p tcp -dport 22 -log nolog # admin over the tailnet
+IN ACCEPT -source 192.168.10.202 -p tcp -dport 22 -log nolog # admin from the Proxmox host
+IN ACCEPT -source 192.168.10.215 -p tcp -dport 6556 -log nolog # Checkmk
+OUT ACCEPT -dest 192.168.10.1 -p udp -dport 53 -log nolog # DNS
+OUT ACCEPT -dest 192.168.10.1 -p tcp -dport 53 -log nolog # DNS
+OUT ACCEPT -dest 192.168.10.1 -p udp -dport 123 -log nolog # NTP
+OUT ACCEPT -dest 192.168.10.204 -p tcp -dport 1514 -log nolog # Wazuh
+OUT DROP -dest 10.0.0.0/8 -log info
+OUT DROP -dest 172.16.0.0/12 -log info
+OUT DROP -dest 192.168.0.0/16 -log info
+OUT DROP -dest 100.64.0.0/10 -log info
+OUT DROP -dest 169.254.0.0/16 -log info
+OUT DROP -dest 224.0.0.0/3 -log nolog
+OUT ACCEPT -dest 0.0.0.0/0 -log nolog # internet

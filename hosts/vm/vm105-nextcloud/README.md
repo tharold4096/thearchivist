@@ -7,7 +7,7 @@ hosts: [vm105-nextcloud]
 tags: [vm, nextcloud, turnkey]
 summary: "Nextcloud 34 (TurnKey Linux appliance), branded The Archivist — family drive, aiming to replace Google Drive/Docs, kept LAN-only"
 verified: 2026-11-30
-open: 10
+open: 8
 ---
 
 # vm105-nextcloud
@@ -27,8 +27,8 @@ open: 10
 | **Resources** | 8 cores (`cpu: host`, raised from 2 on 2026-12-02) · 16 GiB RAM (from 2 GiB) · 10 GB root (`local-lvm`) · 200 GB data disk (`archive`, qcow2) |
 | **Web UI** | <https://nextcloud.home.arpa> via [ct103-caddy](../../lxc/ct103-caddy/README.md). `https://192.168.10.152` still works directly |
 | **Boot** | on boot (`onboot: 1`) |
-| **Monitored by** | **nothing yet** |
-| **Backed up by** | vzdump → PBS nightly 21:00, if VM 105 is in the job (not checked) |
+| **Monitored by** | Checkmk agent (TLS, pull) · Wazuh agent `022` (group `lxc-data`), since 2026-12-18 |
+| **Backed up by** | vzdump → PBS nightly 21:00 (confirmed 2026-12-18) |
 
 ## Layout on disk
 
@@ -149,8 +149,8 @@ occ config:system:set appstoreenabled --value=false --type=boolean
 - [ ] **VMID clash in the docs.** `pct list` on 2026-11-30 shows no CT 105, so [ct105-nuclei-scanner](../../lxc/ct105-nuclei-scanner/README.md) is gone. Retire it in `inventory.yml` and mark its README.
 - [ ] **Address .152 is inside the DHCP pool.** Add a Sentry DHCP reservation (MAC → .152; read it with `qm config 105 | grep net0`), or move it outside the pool and update `trusted_domains`.
 - [ ] **Stray `192.168.10.225` in `trusted_domains`.** Find out what it was (it's not in the inventory), then remove it: `occ config:system:get trusted_domains`, then `occ config:system:delete trusted_domains <index>`. The Caddy route, proxy settings and `.well-known` were done 2026-11-30.
-- [ ] **Not monitored.** Enroll the Checkmk agent and a Wazuh agent like the other guests.
-- [ ] **PBS coverage not confirmed.** Check that VM 105 is in the nightly vzdump job. The root disk adds 10 GB to the overprovisioned `local-lvm` thin pool (see thinpool-guard).
+- [x] **Not monitored.** Done 2026-12-18: Checkmk agent (21 services, all OK) and Wazuh agent `022`, Active. Also patched weekly by `homelab-update` (VM list) since 2026-12-18. See [the coverage change](../../../docs/writeups/changes/2026-12-18-monitoring-patching-coverage.md).
+- [x] **PBS coverage not confirmed.** Confirmed 2026-12-18: the nightly job is `all 1` (excludes only 150, 210, 211), and PBS holds 20 VM 105 backups, the newest 2026-12-19T03:24Z. The root disk adds 10 GB to the overprovisioned `local-lvm` thin pool (see thinpool-guard).
 - [ ] **Housekeeping not finished:**
   - Set a maintenance window (14 UTC, when the host is on) and get Admin → Overview to zero warnings. `memcache.local` is Redis; APCu isn't installed.
   - Once the instance is stable, clean up in /root: `config.php.bak-*` (contains secrets), `nextcloud-34.0.0.12.staged/`, `nc-update/`, and the snapshot chain on VM 105.

@@ -5,20 +5,20 @@ type: host
 status: running
 hosts: [ct115-checkmk]
 tags: [lxc]
-summary: "Monitoring — Checkmk Community, 17 hosts, alerts to ntfy and the responder"
+summary: "Monitoring — Checkmk Community, 23 hosts, alerts to ntfy and the responder"
 verified: 2026-11-12
 open: 3
 ---
 
 # ct115-checkmk
 
-> Monitoring — Checkmk Community, 17 hosts, alerts to ntfy and the responder.
+> Monitoring — Checkmk Community, 23 hosts, alerts to ntfy and the responder.
 
 ## At a glance
 
 | | |
 |---|---|
-| **Role** | Monitoring — Checkmk Community, 17 hosts, alerts to ntfy and the responder |
+| **Role** | Monitoring — Checkmk Community, 23 hosts, alerts to ntfy and the responder |
 | **Kind** | LXC container (CT 115) |
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) |
 | **OS** | Debian 13 |

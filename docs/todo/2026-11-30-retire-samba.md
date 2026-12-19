@@ -7,7 +7,7 @@ hosts: [vm101-samba, vm105-nextcloud, sentrygate, thearchivist, vm150-pbs]
 tags: [todo, samba, nextcloud, family, decommission]
 summary: "Decide whether Nextcloud replaces the Samba VM, and if so move the files and shut Samba down without losing anything."
 verified: 2026-11-30
-open: 8
+open: 7
 ---
 
 # To-do: Consider retiring the Samba server
@@ -22,7 +22,7 @@ open: 8
 | **Why** | Samba never worked from the family LAN: the router's client isolation drops same-network traffic. Nextcloud (VM 105, deployed 2026-11-30) does the same job over HTTPS, with phone apps, sharing and in-browser editing |
 | **Recommendation** | **Yes, retire it, but not yet.** Nextcloud has to be monitored and backed up first, and Samba should stay stopped-but-kept for a month after the move |
 | **Depends on** | Nextcloud's own open items (monitoring, PBS coverage) in [vm105-nextcloud](../../hosts/vm/vm105-nextcloud/README.md) |
-| **Blockers** | 1 hardware · 4 software · 3 safety |
+| **Blockers** | 1 hardware · 3 software · 3 safety |
 
 ## Current state
 
@@ -34,7 +34,7 @@ Read live on 2026-11-30:
 | Data in use | `adam` 26 G, `tobias-share` 6.1 G, `caleb` and `wesley` empty | new |
 | RAM | 2 GiB | 2 GiB |
 | Reachable by family | Tailscale only (the LAN is blocked by AP isolation) | Tailscale → Caddy → HTTPS |
-| Monitored / backed up | Checkmk, Wazuh, PBS nightly | **Nothing / not confirmed** |
+| Monitored / backed up | Checkmk, Wazuh, PBS nightly | Checkmk, Wazuh, PBS nightly (all confirmed 2026-12-18; no test restore yet) |
 
 `smbstatus` showed no open sessions at the time of the check. One check isn't proof that nobody uses it.
 
@@ -53,7 +53,7 @@ Read live on 2026-11-30:
 ### Software
 
 - [ ] **Find every user of the shares first.** Watch `smbstatus` and the Samba logs for a week, and ask the family: mapped drives, scanner-to-folder and Windows backups would all silently break.
-- [ ] **Nextcloud monitoring.** Enroll its Checkmk and Wazuh agents (an open item on VM 105). Samba is monitored and Nextcloud isn't, so the swap would be a step backwards until this is done.
+- [x] **Nextcloud monitoring.** Done and verified 2026-12-18: Checkmk host `nextcloud` (21 services OK) and Wazuh agent `022` Active ([coverage change](../writeups/changes/2026-12-18-monitoring-patching-coverage.md)). Was: enroll its Checkmk and Wazuh agents (an open item on VM 105). Samba is monitored and Nextcloud isn't, so the swap would be a step backwards until this is done.
 - [ ] **Shared folder.** `tobias-share` needs a Nextcloud equivalent: the Group folders app, or a share from one account. The app store is off, so toggle it for the install, as in the VM 105 runbook.
 - [ ] **Clean up after.** Remove VM 101 from `homelab-update`, Checkmk, Wazuh, PBS jobs, `hosts/inventory.yml` and the site. Mark its README `status: retired`.
 
