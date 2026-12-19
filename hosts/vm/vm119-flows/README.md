@@ -69,7 +69,16 @@ sudo docker run --rm --entrypoint /bin/sh -v akvorado_akvorado-run:/r clickhouse
 sudo docker compose up -d --wait akvorado-outlet
 ```
 
+## Monitoring and patching (2026-12-18)
+
+- **Checkmk** host `flows`: agent TLS-registered in pull mode. The host state follows the agent (`Check_MK` service), because the fence drops ICMP from Checkmk. The local check [`checkmk/akvorado_flows`](checkmk/akvorado_flows) (installed to `/usr/lib/check_mk_agent/local/`) asks ClickHouse how old the newest flow is: WARN at 10 min, CRIT at 30 min. Committed-memory levels are 200/250 % on this host only, because Kafka's JVM and ClickHouse reserve far more than they use.
+- **Wazuh** agent `024`, group `default`.
+- **homelab-update** patches it weekly (VM list). Every container is `restart: unless-stopped`, so a docker-ce upgrade recovers by itself. ClickHouse stays pinned by image tag, which apt doesn't touch.
+- Enrolling agents needs 8000/tcp to Checkmk and 1515/tcp to Wazuh outbound. Both were added as temporary rules and removed again. Give the registration `--server 192.168.10.215:8000`, because the automatic port lookup uses Checkmk's web port, which the fence blocks.
+- The Archivist powers off 23:00–07:45, so the database has a nightly gap that is expected.
+
 ## Open
 
 - Sentry exports here since 2026-12-17 (done by Tobias). Watch Sentry load for a day.
-- Checkmk check that flows are still arriving; Wazuh agent.
+- ~~Checkmk check that flows are still arriving; Wazuh agent.~~ Done 2026-12-18 (above).
+- Build writeup: [`2026-12-17-flows-akvorado-netflow`](../../../docs/writeups/builds/2026-12-17-flows-akvorado-netflow.md).

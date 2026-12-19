@@ -6,8 +6,8 @@ status: in-progress
 hosts: [sentrygate, thearchivist]
 tags: [todo, networking, netflow, monitoring]
 summary: "Keep searchable history of how much traffic each lab guest moved, to and from where, so spikes and lulls can be investigated after the fact."
-verified: 2026-12-17
-open: 3
+verified: 2026-12-18
+open: 2
 ---
 
 # To-do: Per-device network traffic history (NetFlow collector)
@@ -22,7 +22,7 @@ open: 3
 | **Why** | OPNsense Insight shows totals, but it can't name the guest behind a spike, and it keeps only a few days of raw flows |
 | **Recommendation** | Sentry stays the **sensor** (NetFlow v9, now also on LAN). VM 119 on the Archivist is the **collector**: Akvorado (ClickHouse pinned to 26.3, no AVX2), data on `bulk2t` |
 | **Depends on** | — |
-| **Blockers** | 1 hardware · 1 software · 1 safety open |
+| **Blockers** | 1 hardware · 0 software · 1 safety open |
 
 ## Current state
 
@@ -66,7 +66,7 @@ Raise these before starting. Safety blockers come first.
 - [x] Done by Tobias 2026-12-17, verified (`<targets>127.0.0.1:2056,192.168.10.219:2055</targets>`; Insight still collecting). Sentry NetFlow: add `192.168.10.219:2055` as a second destination next to `127.0.0.1:2056`, so Insight keeps working. **Tobias makes this change by hand.**
 - [x] Done by Tobias 2026-12-17, verified (`drill flows.home.arpa` → 192.168.10.201). Sentry Unbound host override `flows` / `home.arpa` → `192.168.10.201` (Caddy), like `checkmk`. **Tobias makes this change by hand.**
 - [x] Collector built (2026-12-17): VM 119 `flows` (a VM, not an LXC, because Docker in unprivileged LXCs keeps breaking on Proxmox updates), Akvorado v2026.12.0, data on `bulk2t`, IPinfo GeoIP/ASN files loaded, all 10 services healthy, UI behind Caddy. See [`hosts/vm/vm119-flows`](../../hosts/vm/vm119-flows/README.md).
-- [ ] Monitored: Checkmk check that flows are still arriving (not only that the VM is up). Backup is done: the nightly vzdump job (`all 1`) covers `scsi0` with `/opt/akvorado`; `scsi1` flow data is excluded.
+- [x] Done and verified 2026-12-18: local check `Akvorado_flows` (newest-flow age from ClickHouse, WARN 10 min / CRIT 30 min) is OK in Checkmk, plus Wazuh agent `024` and weekly `homelab-update`. Writeup: [flows build](../writeups/builds/2026-12-17-flows-akvorado-netflow.md). Was: Monitored: Checkmk check that flows are still arriving (not only that the VM is up). Backup is done: the nightly vzdump job (`all 1`) covers `scsi0` with `/opt/akvorado`; `scsi1` flow data is excluded.
 - [x] Verified with real flows 2026-12-17: guest names, country/ASN and sampling rate 1 are correct. Uploads are **not** double-counted: WAN egress (`sentry-wan-nat`) is only Sentry's own traffic. Details in the VM 119 README.
 
 ## Decisions to make
@@ -81,7 +81,7 @@ Raise these before starting. Safety blockers come first.
 2. Tobias: Reporting → NetFlow on Sentry. Interfaces add `LAN`; Destinations add `192.168.10.219:2055` (keep `127.0.0.1:2056`); Active timeout `60`. Apply. Then Unbound host override for `flows.home.arpa`.
 3. Check that flows arrive with `192.168.10.x` sources and ASN/country filled in, and that Insight still updates.
 4. Watch Sentry for a day (safety blocker 1).
-5. Checkmk check. Write it up.
+5. ~~Checkmk check. Write it up.~~ Done 2026-12-18.
 
 ## Done when
 

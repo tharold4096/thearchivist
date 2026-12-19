@@ -18,10 +18,10 @@ Suggested order, because the later ones depend on the earlier ones:
 |---|---|---|---|---|---|---|
 | 1 | [Trusted certificates on every family device](2026-11-30-trusted-certs-family-devices.md) (decided: deSEC + Let's Encrypt wildcard; paused 2026-11-30, staying on home.arpa with warnings until a free or paid name is chosen) | paused | 0 | 4 | 3 | — |
 | 2 | [Add family users to Vaultwarden](2026-11-30-vaultwarden-family-users.md) | planned | 0 | 3 | 3 | — (phone apps use Tailscale HTTPS instead of 1) |
-| 3 | [Consider retiring the Samba server](2026-11-30-retire-samba.md) | planned (decision) | 1 | 4 | 3 | Nextcloud monitored and backed up |
+| 3 | [Consider retiring the Samba server](2026-11-30-retire-samba.md) | planned (decision) | 1 | 3 | 3 | Nextcloud monitored and backed up |
 | 4 | [Single sign-on for the family apps](2026-11-30-sso-family-apps.md) | planned | 0 | 4 | 4 | 1, and 2 should be finished first |
 | 5 | [Fast SSD storage for guest disks (NVMe on a PCIe card)](2026-12-02-nvme-guest-storage.md) | planned | 2 | 2 | 2 | — |
-| 6 | [Per-device network traffic history (NetFlow collector)](2026-12-17-network-flow-history.md) (collecting since 2026-12-17; watching Sentry load) | in-progress | 1 | 1 | 1 | — |
+| 6 | [Per-device network traffic history (NetFlow collector)](2026-12-17-network-flow-history.md) (collecting since 2026-12-17, monitored and written up 2026-12-18; watching Sentry load) | in-progress | 1 | 0 | 1 | — |
 
 ## Done
 

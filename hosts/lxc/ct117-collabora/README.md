@@ -9,7 +9,7 @@ summary: >-
   Collabora Online (CODE) server that lets Nextcloud open and co-edit documents,
   spreadsheets and presentations in the browser, LAN-only behind Caddy.
 verified: 2026-11-30
-open: 5
+open: 4
 ---
 
 # ct117-collabora
@@ -118,7 +118,7 @@ Snapshots: `pre-config` (packages installed, unconfigured) → `collabora-workin
 ## Known issues / follow-ups
 
 - [ ] **Not monitored.** Enroll the Checkmk agent and a Wazuh agent like the other LXCs, then set `monitored` in `inventory.yml`.
-- [ ] **Not in `homelab-update`.** Add `117` to `LXC_IDS` in [`homelab-update`](../../physical/thearchivist/homelab-update/homelab-update) so the Collabora repo gets weekly updates.
+- [x] **Not in `homelab-update`.** Done 2026-12-18 (dry run clean, `wazuh-agent` hold checked). Add `117` to `LXC_IDS` in [`homelab-update`](../../physical/thearchivist/homelab-update/homelab-update) so the Collabora repo gets weekly updates.
 - [ ] **Family phones and other browsers need the Caddy root CA** ("Caddy Local Authority - 2026 ECC Root") installed before the editor frame will load.
 - [ ] **Port 9980 is open to the whole LAN.** Optionally restrict it to Caddy (.201) with an nftables rule in the CT.
 - [ ] **Root URL shows only `OK`.** Optional: add `redir / /browser/dist/admin/admin.html` to the Caddy route.

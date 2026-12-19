@@ -1,0 +1,17 @@
+#!/bin/sh
+# Checkmk local check: are NetFlow records still reaching ClickHouse?
+# Install: /usr/lib/check_mk_agent/local/akvorado_flows (root, 0755) on VM 119.
+# "VM up" is not enough: Sentry can stop exporting, or the inlet/outlet/Kafka
+# chain can stall, while every container still reports healthy.
+# Sentry exports with a 60 s active timeout and the lab always has some DNS/NTP
+# traffic, so the newest flow is normally < 2 min old.
+# WARN at 10 min without a new flow, CRIT at 30 min.
+out=$(docker exec akvorado-clickhouse-1 clickhouse-client -q \
+  "SELECT count(), dateDiff('second', max(TimeReceived), now()) FROM flows WHERE TimeReceived > now() - INTERVAL 1 HOUR" 2>/dev/null)
+if [ -z "$out" ]; then
+  echo "2 Akvorado_flows - ClickHouse query failed (container down or not answering)"
+  exit 0
+fi
+n=$(echo "$out" | cut -f1); age=$(echo "$out" | cut -f2)
+[ "$n" -eq 0 ] && age=3600
+echo "P Akvorado_flows flows_last_hour=$n|age=$age;600;1800 Newest flow ${age}s old, $n flows in the last hour"
