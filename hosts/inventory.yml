@@ -171,6 +171,7 @@ hosts:
       - { name: nextcloud.home.arpa,   upstream: "https://192.168.10.152", notes: "TLS to upstream not verified (TurnKey self-signed); header_up Host {host}" }
       - { name: collabora.home.arpa,   upstream: "192.168.10.217:9980", notes: "Collabora CODE; upstream plain HTTP, ssl.termination" }
       - { name: apps.home.arpa,        upstream: "unix//run/php/php8.4-fpm.sock", notes: "Heimdall app launcher served from this CT (/opt/Heimdall)" }
+      - { name: games.home.arpa,       upstream: "/srv/games", notes: "Game Vibes: static browser games served from this CT, no login" }
       - { name: actual.home.arpa,      upstream: "192.168.10.206:5006", notes: "Stale: Actual Budget retired, nothing listens on 5006" }
     web: https://apps.home.arpa
     depends_on: [sentrygate]
@@ -403,6 +404,26 @@ hosts:
     monitored: { checkmk: false, wazuh: "015 (stale, as actualbudget)" }
     backup: Sure's own scheduled backup to the archive disk (scsi1); vzdump → PBS nightly 21:00
 
+  - slug: vm119-flows
+    name: flows
+    kind: vm
+    vmid: 119
+    runs_on: thearchivist
+    role: Traffic history — Akvorado NetFlow collector (ClickHouse pinned 26.3, no AVX2)
+    os: Debian 13
+    ip: 192.168.10.219
+    resources: { cores: 4, memory_mb: 8192, disk_gb: 16, data_disk_gb: 100 }
+    onboot: true
+    status: running
+    ports:
+      - { port: 22,   proto: tcp, service: sshd,                          bind: all, via: direct }
+      - { port: 2055, proto: udp, service: Akvorado inlet (NetFlow v9),   bind: all, via: direct, notes: "PVE firewall: from Sentry 192.168.10.1 only" }
+      - { port: 8081, proto: tcp, service: Akvorado console (Traefik),    bind: all, via: caddy,  notes: "PVE firewall: from Caddy only; basic auth at Caddy" }
+    web: https://flows.home.arpa
+    depends_on: [sentrygate, ct103-caddy]
+    monitored: { checkmk: false, wazuh: false }
+    backup: vzdump → PBS covers scsi0 (OS + /opt/akvorado); scsi1 (/var/lib/docker, flow data) excluded with backup=0
+
   - slug: vm150-pbs
     name: pbs
     kind: vm
@@ -439,7 +460,7 @@ hosts:
     web: null
     depends_on: []
     monitored: { checkmk: false, wazuh: null }
-    backup: Excluded from vzdump
+    backup: Excluded from vzdump; disk on bulk2t (qcow2) since 2026-12-17
 
   - slug: vm211-target-juice
     name: target-juice
@@ -457,7 +478,7 @@ hosts:
     web: null
     depends_on: [vm210-range-gw]
     monitored: { checkmk: false, wazuh: null }
-    backup: "Excluded from vzdump; LVM snapshot `clean` is the reset point"
+    backup: "Excluded from nightly vzdump; disk on bulk2t since 2026-12-17. `clean` snapshot removed in the move; new qcow2 snapshot `clean` 2026-12-17 16:21 is the reset point (owner-confirmed clean); manual PBS backup 2026-12-17T22:14:44Z also exists"
 
   # ---------------------------------------------------------------- clients
   - slug: omarchy

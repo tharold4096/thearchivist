@@ -52,6 +52,7 @@ open: 3
 | `nextcloud.home.arpa` | `https://192.168.10.152` | Upstream is HTTPS because Apache redirects :80. TurnKey self-signed cert, so `tls_insecure_skip_verify`. `header_up Host {host}`, or Nextcloud builds redirects with the IP. Added 2026-11-30 |
 | `collabora.home.arpa` | `192.168.10.217:9980` | Collabora CODE ([ct117](../ct117-collabora/README.md)); upstream plain HTTP |
 | `apps.home.arpa` | local PHP-FPM socket | Heimdall app launcher served from this CT (`/opt/Heimdall/public`). Added 2026-11-30 |
+| `games.home.arpa` | local files, `/srv/games` | Game Vibes browser games. Static, no login: open to the whole LAN and tailnet subnet. Added 2026-12-08 |
 | `actual.home.arpa` | `192.168.10.206:5006` | Stale: Actual Budget retired, nothing listens on 5006 |
 
 _Media-automation routes are documented locally only._
@@ -63,6 +64,8 @@ _Media-automation routes are documented locally only._
 
 ## Configuration in this repo
 
+- [`caddy-games.caddyfile`](caddy-games.caddyfile): the `games.home.arpa` site block.
+- [`games/`](games/): the Game Vibes menu (`index.html`, adapted from Omarchy's launcher) and its game list (`games.json`). The games themselves live in `~/Games/vibes` on the admin laptop and `/srv/games` here. To add one, copy its folder to `/srv/games` and add it to `games.json`.
 - [`caddy-heimdall.caddyfile`](caddy-heimdall.caddyfile): the `apps.home.arpa` site block appended to `/etc/caddy/Caddyfile`.
 - [`heimdall-seed.php`](heimdall-seed.php): the one-shot script that created the `family` user and seeded both dashboards. It writes generated passwords to `/root/heimdall-initial-passwords.txt` (0600), never to stdout. Media-automation tiles come from a local-only list.
 

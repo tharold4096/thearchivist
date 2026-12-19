@@ -27,7 +27,7 @@ open: 0
 | **Boot** | **manual start** (onboot 0) |
 | **Status** | stopped (observed 2026-11-12) |
 | **Monitored by** | **nothing** |
-| **Backed up by** | Excluded from vzdump; LVM snapshot `clean` is the reset point |
+| **Backed up by** | Excluded from nightly vzdump. Disk on `bulk2t` (qcow2) since 2026-12-17. The LVM snapshot `clean` (old reset point) was removed in that move; one manual PBS backup of the state at the time exists: `pbs:backup/vm/211/2026-12-17T22:14:44Z`. New qcow2 snapshot `clean` taken 2026-12-17 16:21 on bulk2t (owner-confirmed clean: light manual poking only, no full exploitation); it is the reset point again: `qm rollback 211 clean`. |
 
 ## Ports
 

@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Vibes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath fill='%232fe6c8' d='M2 0h1v1h1v1h3V1h1V0h1v1H8v1h1v1h1v1h1v3h-1V5H9v2H8v1H6V7h2V6H3v1h2v1H3V7H2V5H1v2H0V4h1V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z'/%3E%3C/svg%3E">
+<meta name="description" content="Games to play in the browser, served by the archivist">
+<!-- Adapted from Omarchy's Game Vibes launcher (https://omarchy.org) to be served over HTTP: the games come from
+     games.json, the theme is picked here, and it works by touch.
+     Game Vibes as a cracktro: the list of games as a 16-bit demo-scene intro on a CRT. Everything is drawn in fat pixels on
+     one small 2D canvas: copper bars, a wobbling logo, bobs, a checkerboard floor, a sine scroller and a deck of keycaps. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); font-family: "JetBrainsMono Nerd Font", ui-monospace, monospace; user-select: none; -webkit-user-select: none; cursor: default; touch-action: none; }
+  nav { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  canvas { position: fixed; left: 0; top: 0; image-rendering: pixelated; }
+  #crt { position: fixed; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--px) * .62), rgba(0,0,0,var(--scan)) calc(var(--px) * .62) var(--px)),
+                radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,var(--vignette)) 100%);
+    box-shadow: inset 0 0 90px rgba(0,0,0,var(--vignette)); }
+  #crt::before { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.07) 0%, transparent 28%); }
+  #crt::after { content: ""; position: absolute; left: 0; right: 0; height: 22vh; top: -22vh; background: linear-gradient(to bottom, transparent, rgba(255,255,255,.045), transparent); animation: hum 7s linear infinite; }
+  @keyframes hum { to { transform: translateY(125vh); } }
+  @media (prefers-reduced-motion: reduce) { #crt::after { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<div id="crt"></div>
+<nav aria-label="Games"><ul id="list"></ul></nav>
+<noscript><p style="color:#c9e4ef">Game Vibes needs JavaScript.</p></noscript>
+<script type="module">
+// games.json lists the games, in order: { name (its folder), title, blurb, icon (has icon.svg),
+// touch (playable without a keyboard), best ("time" or "points", to show this browser's record) }.
+let GAMES = [], failed = false;
+try {
+  const answer = await fetch('games.json', { cache: 'no-cache' });
+  if (!answer.ok) throw new Error(`games.json: ${answer.status}`);
+  GAMES = (await answer.json()).filter(game => /^[a-z0-9][a-z0-9-]*$/.test(game.name ?? ''))
+    .map(game => ({ ...game, title: game.title || game.name, url: game.name }));
+} catch (error) { failed = true; console.error(error); }
+const params = new URLSearchParams(location.hash.slice(1));
+const TOUCH = !matchMedia('(any-pointer: fine)').matches && matchMedia('(pointer: coarse)').matches;
+
+// Themes: the archivist's own first, then some of Omarchy's. T goes to the next one, and games open in it too.
+const THEMES = Object.entries({
+  archivist: 'dark 07111f c9e4ef 2fe6c8 45617b ff6b8b 5df0a8 e8d98a 5b9dff b48cff 39d7f2 ff9e7a',
+  'tokyo-night': 'dark 1a1b26 a9b1d6 7aa2f7 414868 f7768e 9ece6a e0af68 7aa2f7 ad8ee6 449dab eb927b',
+  catppuccin: 'dark 1e1e2e cdd6f4 89b4fa 585b70 f38ba8 a6e3a1 f9e2af 89b4fa f5c2e7 94e2d5 f6b6ab',
+  gruvbox: 'dark 282828 d4be98 7daea3 665c54 ea6962 a9b665 d8a657 7daea3 d3869b 89b482 e1875c',
+  'retro-82': 'dark 05182e f6dcac faa968 2a6b78 f85525 028391 e97b3c 3f8f8a 3f8f8a 8cbfb8 faa968',
+  'catppuccin-latte': 'light eff1f5 4c4f69 1e66f5 acb0be d20f39 40a02b df8e1d 1e66f5 ea76cb 179299 d84e2b',
+}).map(([name, colors]) => {
+  const [mode, ...hex] = colors.split(' ');
+  const keys = ['background', 'foreground', 'accent', 'muted', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'orange'];
+  return { name, palette: { mode, ...Object.fromEntries(keys.map((key, i) => [key, '#' + hex[i]])) } };
+});
+let saved = null;
+try { saved = localStorage.getItem('vibes-theme'); } catch {}
+const theme = Math.max(0, THEMES.findIndex(each => each.name === saved)), P = THEMES[theme].palette;
+function nextTheme() {
+  try { localStorage.setItem('vibes-theme', THEMES[(theme + 1) % THEMES.length].name); } catch { return; }
+  location.reload();   // every colour on the page is worked out from the palette as it loads
+}
+const LIGHT = P.mode === 'light';
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function lum(hex) { const [r, g, b] = rgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; }
+function mix(a, b, t) { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+const shade = (hex, t) => mix(hex, '#000000', t);
+const tint = (hex, t) => mix(hex, '#ffffff', t);
+const alpha = (hex, a) => `rgba(${rgb(hex).join(',')},${a})`;
+for (const [key, value] of Object.entries(P)) document.documentElement.style.setProperty(`--${key}`, value);
+document.documentElement.dataset.mode = P.mode;
+
+// Each game gets a hue of its own from the theme.
+const HUES = [P.cyan, P.magenta, P.yellow, P.green, P.orange, P.red, P.blue];
+const hueOf = i => HUES[((i % HUES.length) + HUES.length) % HUES.length];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FONT = '"JetBrainsMono Nerd Font", ui-monospace, monospace';
+
+function hash(text) { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+
+// A game without an icon gets a little invader grown from its name, in its own hue.
+function invader(game, hue, size = 256) {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d'), deep = LIGHT ? mix(hue, P.background, 0.72) : mix(hue, shade(P.background, 0.35), 0.8);
+  c.fillStyle = deep; c.beginPath(); c.roundRect(0, 0, size, size, size * 0.22); c.fill();
+  let bits = hash(game.name + game.title); const cell = size / 11;
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 4; x++) {
+    bits = Math.imul(bits ^ (bits >>> 15), 2246822519) >>> 0;
+    const on = (y > 0 && y < 6 && x > 1) || bits % 100 < 52;
+    const eye = y === 2 && x === 2;
+    if (!on && !eye) continue;
+    c.fillStyle = eye ? deep : hue;
+    for (const px of [x, 6 - x]) c.fillRect(Math.round((2 + px) * cell), Math.round((2 + y) * cell), Math.ceil(cell), Math.ceil(cell));
+  }
+  return canvas;
+}
+const iconSrc = (game, i) => game.icon ? `${game.url}/icon.svg` : invader(game, hueOf(i)).toDataURL();
+
+// The palette goes along in the fragment, so each game opens in the theme too.
+const addressOf = game => `${game.url}/index.html#palette=${encodeURIComponent(JSON.stringify(P))}`;
+function play(game) {
+  if (!game) return;
+  remember(GAMES.indexOf(game));   // so coming back lands on it, however it was opened
+  location.href = addressOf(game);
+}
+// games.home.arpa/#open=<game> goes straight to it, and take open out of this
+// page's address first, so coming back lands on the list rather than in the game again.
+const opening = GAMES.find(game => game.name === params.get('open'));
+if (params.has('open')) { params.delete('open'); history.replaceState(null, '', location.pathname + (params.size ? `#${params}` : '')); }
+if (opening) setTimeout(() => play(opening));
+
+// Coming back from a game lands on the game that was played.
+const remembered = () => { try { return Math.min(Math.max(0, GAMES.length - 1), Number(sessionStorage.getItem('vibes-selected')) || 0); } catch { return 0; } };
+const remember = i => { try { sessionStorage.setItem('vibes-selected', i); } catch {} };
+// --------------------------------------------------------------------------------------------
+
+const css = document.documentElement.style;
+const BG = LIGHT ? P.background : shade(P.background, 0.35), INK = LIGHT ? shade(P.foreground, 0.25) : tint(P.foreground, 0.6), DARK = LIGHT ? shade(P.foreground, 0.3) : shade(P.background, 0.7);
+const SOFT = mix(P.foreground, BG, 0.2);
+css.setProperty('--scan', LIGHT ? 0.09 : 0.3); css.setProperty('--vignette', LIGHT ? 0.16 : 0.5);
+document.body.style.background = BG;
+
+const canvas = document.getElementById('screen'), c = canvas.getContext('2d');
+let SC = 3, W = 480, H = 300;
+function scale(to) {
+  SC = to;
+  W = innerWidth / SC; H = innerHeight / SC;
+  canvas.width = Math.ceil(W); canvas.height = Math.ceil(H);
+  canvas.style.width = canvas.width * SC + 'px'; canvas.style.height = canvas.height * SC + 'px';
+  css.setProperty('--px', SC + 'px');
+}
+function resize() { scale(Math.max(2, Math.min(Math.round(innerHeight / 290), Math.floor(innerWidth / 420)))); }   // wide enough for the deck
+addEventListener('resize', resize); resize();
+
+// Text is drawn once per string, size and colour, with its soft edges snapped to whole pixels.
+const drawnText = new Map();
+function glyphs(text, size, color, weight = 800) {
+  const key = `${text}|${size}|${color}|${weight}`;
+  let made = drawnText.get(key);
+  if (made) return made;
+  made = document.createElement('canvas');
+  const g = made.getContext('2d', { willReadFrequently: true });
+  g.font = `${weight} ${size}px ${FONT}`;
+  made.width = Math.max(1, Math.ceil(g.measureText(text).width) + 2); made.height = Math.ceil(size * 1.35);
+  g.font = `${weight} ${size}px ${FONT}`; g.textBaseline = 'top'; g.fillStyle = color; g.fillText(text, 1, size * 0.14);
+  const image = g.getImageData(0, 0, made.width, made.height), d = image.data, [r, gr, b] = rgb(color);
+  for (let i = 0; i < d.length; i += 4) { d[i] = r; d[i + 1] = gr; d[i + 2] = b; d[i + 3] = d[i + 3] > (size < 14 ? 96 : 120) ? 255 : 0; }
+  g.putImageData(image, 0, 0);
+  drawnText.set(key, made);
+  return made;
+}
+function write(text, size, color, x, y, shadow, weight) {
+  const made = glyphs(text, size, color, weight), left = Math.round(x - made.width / 2);
+  if (shadow) c.drawImage(glyphs(text, size, shadow, weight), left + Math.max(1, Math.round(size / 11)), Math.round(y) + Math.max(1, Math.round(size / 11)));
+  c.drawImage(made, left, Math.round(y));
+  return made.width;
+}
+
+// The deck's letters are five pixels tall: a base-32 digit for each row, as wide as their widest row.
+const TINY = {};
+for (const g of '126227 A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 K55655 L44447 Mhrlhh N9db99 O75557 P65644 Q699b7 R65655 S34216 T72222 U55557 V55552 Whhlrh Y55222 +02720 ?61202 :01010 ,00012 →42v24 ←48v84'.split(' ')) {
+  const rows = [...g.slice(1)].map(digit => parseInt(digit, 32));
+  TINY[g[0]] = { rows, w: 32 - Math.clz32(rows.reduce((a, b) => a | b)) };
+}
+const tinyWidth = text => [...text].reduce((w, ch) => w + (TINY[ch]?.w ?? 2) + 1, -1);
+function tiny(text, x, y, color) {
+  c.fillStyle = color;
+  for (const ch of text) {
+    const glyph = TINY[ch];
+    glyph?.rows.forEach((row, r) => { for (let b = 0; b < glyph.w; b++) if (row >> (glyph.w - 1 - b) & 1) c.fillRect(x + b, y + r, 1, 1); });
+    x += (glyph?.w ?? 2) + 1;
+  }
+}
+
+// The control deck along the bottom: what the keys do, as keycaps that go down with the real ones.
+// A row is words and [keycaps]; [words, true] is something to pick in a menu instead.
+const DECK = TOUCH ? [
+  { hue: P.cyan, rows: [[['SWIPE'], 'MOVE'], [['TAP'], 'PLAY']] },
+  { hue: P.magenta, rows: [[['THEME']], ['TAP TO CHANGE']] },
+] : [
+  { hue: P.cyan, rows: [[['←'], ['→'], 'MOVE'], [['ENTER'], 'PLAY']] },
+  { hue: P.yellow, rows: [[['Q'], 'IN A PAUSED GAME'], [['ESC'], 'ON A TITLE SCREEN']], then: ['BACK', 'HERE'] },
+  { hue: P.magenta, rows: [[['T'], 'THEME'], [['F11'], 'FULL SCREEN']] },
+];
+const PLATE = LIGHT ? mix(P.background, P.foreground, 0.14) : shade(P.background, 0.5);
+const itemWidth = item => typeof item === 'string' ? tinyWidth(item) : tinyWidth(item[0]) + (item[1] ? 8 : 4);
+// Sections sit side by side, and wrap onto another band when the window is too narrow for them.
+let deck = { W: 0 };
+function arrange() {
+  const bands = [[]];
+  for (const part of DECK) {
+    part.w = Math.max(...part.rows.map(row => row.reduce((w, item) => w + itemWidth(item) + 3, -3))) + (part.then ? 30 : 0);
+    if (bands.at(-1).reduce((w, other) => w + other.w + 9, part.w + 8) > W && bands.at(-1).length) bands.push([]);
+    bands.at(-1).push(part);
+  }
+  return { W, bands, height: 3 + bands.length * 24 };
+}
+const KEYCAP = { ARROWLEFT: '←', ARROWUP: '←', ARROWRIGHT: '→', ARROWDOWN: '→', ' ': 'ENTER', ESCAPE: 'ESC', META: 'SUPER', OS: 'SUPER' };
+const capOf = event => KEYCAP[event.key.toUpperCase()] ?? event.key.toUpperCase();
+const held = new Map();   // keycap → when it comes back up
+addEventListener('keyup', event => held.set(capOf(event), performance.now() + 140));
+addEventListener('blur', () => held.clear());
+addEventListener('pageshow', () => held.clear());
+let themeSpot = null;   // where the theme key was drawn, to click or tap
+
+function drawDeck(now, t) {
+  const top = Math.floor(H) - deck.height;
+  c.fillStyle = PLATE; c.fillRect(0, top, canvas.width, canvas.height - top);
+  for (let x = 0; x < W; x += 2) { c.fillStyle = wheel(x * 0.35 - t * 24); c.fillRect(x, top, 2, 1); }
+  c.fillStyle = LIGHT ? shade(PLATE, 0.25) : tint(PLATE, 0.14); c.fillRect(0, top + 1, canvas.width, 1);
+  const glint = (t * 110) % (W * 2.4) - 30;
+  deck.bands.forEach((band, n) => {
+    const used = band.reduce((w, part) => w + part.w, 0), gap = Math.min(44, (W - used) / (band.length + 1));
+    let px = (W - used - gap * (band.length - 1)) / 2;
+    for (const part of band) {
+      const left = Math.round(px), first = top + 5 + n * 24, ink = LIGHT ? shade(part.hue, 0.72) : tint(part.hue, 0.8);
+      part.rows.forEach((row, r) => {
+        let x = left; const y = first + r * 11;
+        for (const item of row) {
+          const w = itemWidth(item);
+          if (item[0] === 'T' || item[0] === 'THEME') themeSpot = { x: left - 4, y: first - 4, w: TOUCH ? part.w + 8 : 44, h: TOUCH ? 25 : 13 };
+          if (typeof item === 'string') tiny(item, x, y + 1, LIGHT ? INK : mix(INK, PLATE, 0.12));
+          else if (item[1]) {   // a menu entry: framed like the game that's up
+            c.fillStyle = REDUCED ? part.hue : wheel(t * 26); c.fillRect(x, y - 1, w, 9);
+            c.fillStyle = LIGHT ? tint(PLATE, 0.6) : shade(PLATE, 0.45); c.fillRect(x + 1, y, w - 2, 7);
+            tiny(item[0], x + 4, y + 1, LIGHT ? shade(part.hue, 0.5) : tint(part.hue, 0.45));
+          } else {
+            const down = held.get(item[0]) > now, off = down ? 1 : 0, lit = Math.abs(x + w / 2 - glint) < 9;
+            const face = LIGHT ? part.hue : tint(part.hue, 0.4);
+            const dim = item[0] === 'ENTER' ? !N : item[0] === '←' ? selected <= 0 : item[0] === '→' && selected >= N - 1;
+            c.globalAlpha = dim ? 0.4 : 1;
+            c.fillStyle = shade(part.hue, LIGHT ? 0.45 : 0.6); c.fillRect(x + 1, y + 1, w - 2, 8); c.fillRect(x, y + 2, w, 6);
+            c.fillStyle = down ? tint(face, 0.75) : lit ? tint(face, 0.35) : face; c.fillRect(x + 1, y - 1 + off, w - 2, 8); c.fillRect(x, y + off, w, 6);
+            c.fillStyle = tint(face, down ? 0.9 : 0.5); c.fillRect(x + 1, y - 1 + off, w - 2, 1);
+            tiny(item[0], x + 2, y + 1 + off, down || lum(face) > 0.45 ? shade(part.hue, 0.86) : tint(part.hue, 0.92));
+            c.globalAlpha = 1;
+          }
+          x += w + 3;
+        }
+      });
+      if (part.then) {   // both rows lead to the same place
+        const x = left + part.w - 25, y = first + 3;
+        c.fillStyle = ink; c.fillRect(x, y, 3, 1); c.fillRect(x, y + 11, 3, 1); c.fillRect(x + 2, y, 1, 12);
+        tiny('→', x + 3, y + 4, ink);
+        part.then.forEach((word, r) => tiny(word, x + 10, y + 1 + r * 6, ink));
+      }
+      px += part.w + gap;
+      if (part !== band.at(-1)) { c.fillStyle = LIGHT ? shade(PLATE, 0.3) : tint(PLATE, 0.22); for (let y = first; y < first + 19; y += 2) c.fillRect(Math.round(px - gap / 2), y, 1, 1); }
+    }
+  });
+}
+
+// A colour wheel through the theme's hues, for everything that cycles.
+const WHEEL = [];
+{ const stops = [P.red, P.orange, P.yellow, P.green, P.cyan, P.blue, P.magenta];
+  stops.forEach((from, k) => { for (let s = 0; s < 8; s++) WHEEL.push(mix(from, stops[(k + 1) % stops.length], s / 8)); }); }
+const wheel = v => WHEEL[((Math.floor(v) % WHEEL.length) + WHEEL.length) % WHEEL.length];
+
+// Icons are rasterised once, small, and scaled up in blocks from there.
+const N = GAMES.length;
+const icons = GAMES.map((game, i) => {
+  const small = document.createElement('canvas'); small.width = small.height = 96;
+  const img = new Image();
+  img.onload = () => small.getContext('2d').drawImage(img, 0, 0, 96, 96);
+  img.src = iconSrc(game, i);
+  return small;
+});
+const logoMask = () => glyphs('GAME VIBES', Math.round(Math.min(46, W / 8.4)), LIGHT ? shade(P.foreground, 0.2) : P.foreground);
+const logo = document.createElement('canvas'), lg = logo.getContext('2d');
+const balls = HUES.map(hue => {
+  const ball = document.createElement('canvas'); ball.width = ball.height = 15;
+  const g = ball.getContext('2d');
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+    const dx = x - 7, dy = y - 7, d = Math.hypot(dx, dy);
+    if (d > 7.3) continue;
+    const lit = Math.hypot(dx + 2.5, dy + 2.5);
+    g.fillStyle = lit < 1.8 ? tint(hue, 0.75) : lit < 5 ? hue : lit < 8 ? shade(hue, 0.25) : shade(hue, 0.5);
+    g.fillRect(x, y, 1, 1);
+  }
+  return ball;
+});
+const stars = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), depth: Math.random() }));
+const SCROLL = `      WELCOME TO THE ARCHIVIST'S ARCADE ... ${N} GAME${N === 1 ? '' : 'S'} ON THE SERVER ... ${TOUCH ? 'SWIPE TO ONE AND TAP IT' : 'PICK ONE AND PRESS ENTER'} ... YOUR BEST SCORES STAY ON THIS DEVICE ... BUILT ON OMARCHY GAME VIBES ...      `;
+
+// This browser's record in each game, read again on the way back from one.
+let bests = [];
+function readBests() {
+  bests = GAMES.map(game => {
+    try {
+      const best = JSON.parse(localStorage.getItem(`omarchy-game:${game.name}:best`));
+      if (!game.best || typeof best !== 'number') return '';
+      return 'BEST ' + (game.best === 'time' ? `${Math.floor(best / 60)}:${(Math.floor(best % 60 * 100) / 100).toFixed(2).padStart(5, '0')}` : Math.floor(best).toLocaleString('en-US'));
+    } catch { return ''; }
+  });
+}
+addEventListener('pageshow', readBests); readBests();
+
+// Words broken into lines no wider than the screen.
+function wrap(text, size) {
+  const fits = Math.max(8, Math.floor((W - 8) / (size * 0.6))), lines = [''];
+  for (const word of text.split(' ')) {
+    if (lines.at(-1) && lines.at(-1).length + 1 + word.length > fits) lines.push(word);
+    else lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + word;
+  }
+  return lines;
+}
+
+let selected = remembered(), at = selected, kick = 0, hits = [];
+function select(i) {
+  if (!N) return;
+  i = Math.max(0, Math.min(N - 1, i));
+  if (i !== selected) { kick = 1; held.set(i > selected ? '→' : '←', performance.now() + 140); }
+  selected = i; remember(i);
+}
+// The canvas says nothing to a screen reader, so the games are real links too. Tab moves through them.
+GAMES.forEach((game, i) => {
+  const link = document.createElement('a'), item = document.createElement('li');
+  link.href = addressOf(game); link.textContent = game.blurb ? `${game.title}: ${game.blurb}` : game.title;
+  link.addEventListener('focus', () => select(i));
+  item.append(link); document.getElementById('list').append(item);
+});
+addEventListener('keydown', event => {
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
+  if (step) { event.preventDefault(); select(selected + step); }
+  else if (event.key.toLowerCase() === 't' && !event.repeat) nextTheme();
+  else if (event.key === 'Home') select(0);
+  else if (event.key === 'End') select(N - 1);
+  else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); play(GAMES[selected]); }
+  held.set(capOf(event), Infinity);
+});
+const hit = event => hits.find(h => Math.abs(event.clientX / SC - h.x) < h.half && Math.abs(event.clientY / SC - h.y) < h.half);
+const onTheme = event => themeSpot && event.clientX / SC >= themeSpot.x && event.clientX / SC < themeSpot.x + themeSpot.w && event.clientY / SC >= themeSpot.y && event.clientY / SC < themeSpot.y + themeSpot.h;
+addEventListener('mousemove', event => { canvas.style.cursor = hit(event) || onTheme(event) ? 'pointer' : 'default'; });
+let from = null, swiped = false;
+addEventListener('pointerdown', event => { swiped = false; from = event.pointerType === 'mouse' || !event.isPrimary ? null : event; });
+addEventListener('pointerup', event => {
+  if (!from || !event.isPrimary) return;
+  const dx = event.clientX - from.clientX; from = null;
+  if (Math.abs(dx) > 30) { swiped = true; select(selected - Math.sign(dx)); }
+});
+canvas.addEventListener('click', event => {
+  if (swiped) { swiped = false; return; }
+  if (onTheme(event)) return nextTheme();
+  const h = hit(event); if (h) h.i === selected ? play(GAMES[selected]) : select(h.i);
+});
+let wheeled = 0;
+addEventListener('wheel', event => { const now = performance.now(); if (now - wheeled > 160) { wheeled = now; select(selected + Math.sign(event.deltaY || event.deltaX)); } }, { passive: true });
+
+let booted = false;   // the loader runs once, not on every way back from a game
+try { booted = Boolean(sessionStorage.getItem('vibes-booted')); sessionStorage.setItem('vibes-booted', 1); } catch {}
+const MOVE = REDUCED ? 0.12 : 1, started = performance.now();
+let last = started, t = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt * MOVE;
+  at += (selected - at) * (1 - Math.exp(-dt * (REDUCED ? 40 : 9))); kick *= Math.exp(-dt * 6);
+  // A window too short for the picture above the deck gets smaller pixels until it fits.
+  while (deck.W !== W) {
+    deck = arrange();
+    if (H - deck.height < 250 && SC > 1) scale(SC - 0.5);
+  }
+  const cx = W / 2, cy = Math.round((H + 27 - deck.height) * 0.445), horizon = Math.round(H - 34 - deck.height), hue = N ? hueOf(selected) : P.accent;
+  c.imageSmoothingEnabled = false; c.globalAlpha = 1;
+  c.fillStyle = BG; c.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Turning on: a second of loader stripes before the picture snaps in.
+  const boot = REDUCED || booted ? 9 : (now - started) / 1000;
+  if (boot < 1.1) {
+    for (let y = 0; y < H;) { const tall = 1 + Math.floor(Math.random() * 7); c.fillStyle = Math.random() < 0.5 ? wheel(Math.random() * 56) : BG; c.fillRect(0, y, canvas.width, tall); y += tall; }
+    c.fillStyle = BG; c.fillRect(cx - 120, cy - 34, 240, 68);
+    write('GAME VIBES', 22, INK, cx, cy - 22); write('LOADING' + '.'.repeat(1 + Math.floor(boot * 6) % 4).padEnd(4, ' '), 11, SOFT, cx, cy + 8);
+    return;
+  }
+
+  // Sunburst behind the game that's up.
+  c.save(); c.beginPath(); c.rect(0, 0, canvas.width, horizon); c.clip();
+  c.fillStyle = mix(BG, hue, LIGHT ? 0.2 : 0.14);
+  for (let k = 0; k < 14; k++) { const a = t * 0.25 + kick * 0.6 + k * Math.PI / 7; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, W, a, a + Math.PI / 14); c.fill(); }
+  c.restore();
+
+  // Stars, three speeds deep.
+  for (const s of stars) {
+    const x = ((s.x * W - t * (8 + s.depth * 55)) % W + W) % W, size = s.depth > 0.8 ? 2 : 1;
+    c.fillStyle = mix(BG, INK, 0.25 + s.depth * 0.75); c.fillRect(Math.floor(x), Math.floor(s.y * (horizon - 4)), size, size);
+  }
+
+  // Copper bars weaving behind the logo.
+  const logoH = Math.round(Math.min(46, W / 8.4) * 1.35), barsMid = 12 + logoH / 2;
+  const bars = [0, 1, 2, 3, 4].map(k => ({ k, y: barsMid + Math.sin(t * 1.5 + k * 0.62) * (logoH * 0.55), z: Math.cos(t * 1.5 + k * 0.62) })).sort((a, b) => a.z - b.z);
+  for (const bar of bars) for (let r = -6; r <= 6; r++) {
+    const color = [P.red, P.yellow, P.green, P.cyan, P.magenta][bar.k], edge = Math.abs(r) / 7;
+    c.fillStyle = r === 0 ? tint(color, 0.45) : mix(color, BG, edge * (LIGHT ? 0.75 : 0.9)); c.fillRect(0, Math.round(bar.y) + r, canvas.width, 1);
+  }
+
+  // The logo: colours run down it, and every row leans on its own sine.
+  const mask = logoMask();
+  if (logo.width !== mask.width || logo.height !== mask.height) { logo.width = mask.width; logo.height = mask.height; }
+  lg.globalCompositeOperation = 'source-over';
+  for (let y = 0; y < logo.height; y++) { lg.fillStyle = LIGHT ? shade(wheel(y * 1.3 + t * 30), 0.12) : tint(wheel(y * 1.3 + t * 30), 0.25); lg.fillRect(0, y, logo.width, 1); }
+  lg.globalCompositeOperation = 'destination-in'; lg.drawImage(mask, 0, 0);
+  const shadowed = glyphs('GAME VIBES', Math.round(Math.min(46, W / 8.4)), DARK), lx = Math.round(cx - mask.width / 2);
+  for (const [source, off] of [[shadowed, 3], [logo, 0]]) for (let y = 0; y < mask.height; y++) {
+    c.drawImage(source, 0, y, mask.width, 1, lx + off + Math.round(Math.sin(t * 2.4 + y * 0.13) * 4 * (REDUCED ? 0 : 1)), 12 + y + off, mask.width, 1);
+  }
+
+  // Checkerboard floor rolling toward the screen.
+  for (let y = horizon; y < H; y++) {
+    const d = y - horizon + 1, tile = d * 2.1, near = Math.min(1, d / 34), row = Math.floor(70 / d + t * 2.2) & 1;
+    const a = mix(BG, LIGHT ? mix(P.accent, P.background, 0.35) : mix(P.accent, P.background, 0.45), near), b = mix(BG, LIGHT ? mix(P.muted, P.background, 0.6) : shade(P.background, 0.2), near);
+    const cam = at * 0.8 + t * 0.35, first = Math.floor(cam - cx / tile) - 1;
+    for (let i = first, x; (x = cx + (i - cam) * tile) < W; i++) { c.fillStyle = (i + row) & 1 ? a : b; c.fillRect(Math.round(x), y, Math.ceil(tile) + 1, 1); }
+  }
+  c.fillStyle = hue; c.fillRect(0, horizon - 1, canvas.width, 1);
+
+  // Bobs on a Lissajous lead.
+  for (let k = 0; k < 12; k++) {
+    const p = t * 1.25 - k * 0.19;
+    c.drawImage(balls[k % balls.length], Math.round(cx + Math.sin(p) * W * 0.44 - 7), Math.round(cy + Math.sin(p * 2.1 + 0.6) * 46 - 16));
+  }
+
+  // The games, on a strip that slides under the one in the middle.
+  hits = [];
+  if (!N) {
+    const blink = Math.floor(now / 500) % 2;
+    c.fillStyle = DARK; c.fillRect(cx - 43, cy - 43, 92, 92); c.fillStyle = wheel(t * 20); c.fillRect(cx - 46, cy - 46, 92, 92); c.fillStyle = DARK; c.fillRect(cx - 42, cy - 42, 84, 84);
+    if (blink) write('?', 56, wheel(t * 20), cx, cy - 38);
+    write(failed ? 'DISK ERROR' : 'NO GAMES YET', 22, INK, cx, cy + 51, DARK);
+    wrap(failed ? 'The list of games did not load. Try again.' : 'Add one to games.json', 13).forEach((line, n) => write(line, 13, SOFT, cx, cy + 78 + n * 16, null, 700));
+  }
+  const order = GAMES.map((_, i) => i).sort((a, b) => Math.abs(b - at) - Math.abs(a - at));
+  for (const i of order) {
+    const off = i - at, near = Math.max(0, 1 - Math.abs(off));
+    const x = cx + Math.sign(off) * (Math.abs(off) * 66 + Math.min(1, Math.abs(off)) * 34);
+    if (x < -60 || x > W + 60) continue;
+    const size = Math.round(44 + 44 * near), half = size / 2, y = cy + Math.round(Math.sin(t * 3.1) * 3 * near) - Math.round(near * 4);
+    const left = Math.round(x - half), top = Math.round(y - half);
+    c.fillStyle = DARK; c.globalAlpha = 0.6; c.fillRect(left + 1, top + 1, size + 6, size + 6); c.globalAlpha = 1;
+    c.fillStyle = i === selected ? wheel(t * 26) : hueOf(i); c.fillRect(left - 3, top - 3, size + 6, size + 6);
+    c.fillStyle = LIGHT ? shade(P.foreground, 0.45) : shade(P.background, 0.55); c.fillRect(left - 1, top - 1, size + 2, size + 2);
+    c.drawImage(icons[i], left, top, size, size);
+    if (near < 0.5) { c.globalAlpha = 0.35; c.fillStyle = BG; c.fillRect(left - 3, top - 3, size + 6, size + 6); c.globalAlpha = 1; }
+    hits.push({ i, x, y, half: half + 3 });
+  }
+  if (N) {
+    const game = GAMES[selected], drop = Math.round(kick * 10), ty = cy + 51;
+    write(game.title.toUpperCase(), Math.min(game.title.length > 16 ? 16 : 22, Math.floor((W - 8) / game.title.length / 0.62)), INK, cx, ty - drop, LIGHT ? mix(hue, P.background, 0.3) : shade(hue, 0.35));
+    const blurb = TOUCH && !game.touch ? 'Needs a keyboard: play it on a computer' : game.blurb;
+    if (blurb) {   // smaller when it would run into the floor
+      const size = ty + 27 + wrap(blurb, 13).length * 16 > horizon ? 10 : 13;
+      wrap(blurb, size).forEach((line, n) => write(line, size, SOFT, cx, ty + 27 + n * (size + 3), null, 700));
+    }
+    if (bests[selected]) write(bests[selected], 13, INK, 8 + glyphs(bests[selected], 13, INK, 700).width / 2, W < 300 ? 56 : 7, DARK, 700);
+    const pulse = Math.round(Math.sin(t * 6) * 2);
+    c.fillStyle = INK;
+    for (let r = 0; r < 6; r++) {
+      if (selected > 0) c.fillRect(Math.round(cx - 58 - pulse - (6 - r)), cy - r - 4, 1, r * 2 + 1);
+      if (selected < N - 1) c.fillRect(Math.round(cx + 57 + pulse + (6 - r)), cy - r - 4, 1, r * 2 + 1);
+    }
+    write(`${String(selected + 1).padStart(2, '0')}/${String(N).padStart(2, '0')}`, 13, INK, W - 30, W < 300 ? 56 : 7, DARK, 700);
+  }
+
+  // The scroller rides a sine over the floor, one letter at a time.
+  const size = 20, step = 13, span = SCROLL.length * step, slide = (t * 62) % span;
+  for (let x = -step - (slide % step), k = Math.floor(slide / step); x < W + step; x += step, k++) {
+    const ch = SCROLL[k % SCROLL.length];
+    if (ch === ' ') continue;
+    const y = horizon + 3 + Math.sin(t * 3.4 + x * 0.03) * 8;
+    write(ch, size, LIGHT ? shade(wheel(k * 2 + t * 12), 0.15) : tint(wheel(k * 2 + t * 12), 0.3), x + step / 2, y, DARK);
+  }
+  drawDeck(now, t);
+  if (kick > 0.02 && !REDUCED) { c.globalAlpha = kick * 0.25; c.fillStyle = INK; c.fillRect(0, 0, canvas.width, canvas.height); c.globalAlpha = 1; }
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+

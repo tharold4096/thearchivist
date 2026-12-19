@@ -1,0 +1,81 @@
+---
+# Lab settings for VM 119 (flows). Original bundle file kept as outlet.yaml.dist.
+geoip:
+  optional: true
+  # IPinfo free country/ASN databases, refreshed every 48h by the geoip service.
+  asn-database:
+    - /usr/share/GeoIP/asn.mmdb
+  geo-database:
+    - /usr/share/GeoIP/country.mmdb
+
+networks:
+  networks:
+    # Segments
+    192.168.10.0/24:   {name: lab-lan, role: lab}
+    192.168.10.100/30: {name: lab-dhcp, role: lab}
+    192.168.10.104/29: {name: lab-dhcp, role: lab}
+    192.168.10.112/28: {name: lab-dhcp, role: lab}
+    192.168.10.128/26: {name: lab-dhcp, role: lab}
+    192.168.10.192/29: {name: lab-dhcp, role: lab}
+    192.168.10.200/32: {name: lab-dhcp, role: lab}
+    192.168.1.0/24:    {name: family-lan, role: family}
+    192.168.1.223/32:  {name: sentry-wan-nat, role: firewall}
+    100.64.0.0/10:     {name: tailnet, role: tailnet}
+    # One entry per host, so the console shows names instead of addresses
+    192.168.10.1/32:   {name: sentrygate, role: firewall}
+    192.168.10.120/32: {name: vm101-samba, role: lab}
+    192.168.10.152/32: {name: vm105-nextcloud, role: lab}
+    192.168.10.201/32: {name: ct103-caddy, role: lab}
+    192.168.10.202/32: {name: thearchivist, role: lab}
+    192.168.10.203/32: {name: ct102-ntfy, role: lab}
+    192.168.10.204/32: {name: ct104-wazuh, role: lab}
+    192.168.10.205/32: {name: ct200-vaultwarden, role: lab}
+    192.168.10.206/32: {name: vm106-budget, role: lab}
+    192.168.10.207/32: {name: ct100-jellyfin, role: lab}
+    192.168.10.208/32: {name: ct108-immich, role: lab}
+    192.168.10.209/32: {name: ct109-seerr, role: lab}
+    192.168.10.215/32: {name: ct115-checkmk, role: lab}
+    192.168.10.216/32: {name: ct116-responder, role: lab}
+    192.168.10.217/32: {name: ct117-collabora, role: lab}
+    192.168.10.218/32: {name: vm118-couple, role: lab}
+    192.168.10.219/32: {name: vm119-flows, role: lab}
+    192.168.10.220/32: {name: vm150-pbs, role: lab}
+    192.168.10.240/32: {name: ct110-prowlarr, role: lab}
+    192.168.10.241/32: {name: ct111-sonarr, role: lab}
+    192.168.10.242/32: {name: ct112-radarr, role: lab}
+    192.168.10.243/32: {name: ct113-qbittorrent, role: lab}
+    192.168.10.245/32: {name: idrac, role: lab}
+  network-sources: []
+
+metadata:
+  providers:
+    # Sentry has no SNMP for us; interface indexes read from `netstat -inW` on 2026-12-17.
+    - type: static
+      exporters:
+        192.168.10.1/32:
+          name: sentrygate
+          skip-missing-interfaces: false
+          default:
+            name: local
+            description: "to or from Sentry itself (no interface index)"
+            speed: 1000
+          ifindexes:
+            4:  {name: igb3, description: "LAN lab", speed: 1000}
+            6:  {name: bge0, description: "WAN family-router", speed: 1000}
+            11: {name: tailscale0, description: "VPN tailnet", speed: 1000}
+
+routing:
+  provider:
+    type: bmp
+    receive-buffer: 212992
+
+core:
+  # OPNsense exports every flow (no sampling).
+  default-sampling-rate: 1
+  exporter-classifiers:
+    - ClassifySite("home")
+    - ClassifyRole("firewall")
+  interface-classifiers:
+    - Interface.Name == "bge0" && ClassifyConnectivity("wan") && ClassifyProvider("isp") && ClassifyExternal()
+    - Interface.Name == "tailscale0" && ClassifyConnectivity("tailnet") && ClassifyProvider("tailscale") && ClassifyExternal()
+    - ClassifyInternal()
