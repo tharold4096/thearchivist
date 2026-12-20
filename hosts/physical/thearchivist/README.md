@@ -93,6 +93,7 @@ journalctl -t nightly-poweroff -b -1  # last night's wake alarm
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-20 | incident | [Weekly patch run fails on nextcloud-vm with grub-pc half-configured](../../../docs/writeups/incidents/2026-12-20-nextcloud-grub-pc-install-devices.md) | complete |
 | 2026-11-02 | change | [Sure slow pages: 2 Puma workers and 4 cores](../../../docs/writeups/changes/2026-11-02-sure-page-speed.md) | complete |
 | 2026-10-27 | change | [Sure budget VM: close signups, pin image, add guest agent](../../../docs/writeups/changes/2026-10-27-sure-audit-hardening.md) | complete |
 | 2026-10-13 | change | [Nightly poweroff: re-enable](../../../docs/writeups/changes/2026-10-13-nightly-poweroff-reenable.md) | complete |

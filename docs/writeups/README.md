@@ -11,10 +11,11 @@ One document per piece of work, newest first. Each file starts with front matter
 | [`../build/`](../build/) | The July 2026 build series |
 | [`../overview/`](../overview/) | Architecture and background |
 
-**22 documents have open follow-ups (51 items).**
+**23 documents have open follow-ups (53 items).**
 
 | Date | Type | Writeup | Status | Open |
 |---|---|---|---|---|
+| 2026-12-20 | incident | [Weekly patch run fails on nextcloud-vm with grub-pc half-configured](incidents/2026-12-20-nextcloud-grub-pc-install-devices.md) — The 2026-12-20 patch run failed on VM 105 because the grub-pc upgrade stopped at "You must correct your GRUB install devices": its debconf install_devices answer was empty. Set it to the scsi0 by-id path after a snapshot, and dpkg finished with grub-install success for /dev/sda. | complete | 2 |
 | 2026-12-05 | change | [Move the lab LAN to a gigabit Intel I350 on sentrygate](changes/2026-12-05-sentrygate-lan-gigabit-i350.md) — Moved Sentry Gate's LAN from the onboard 10/100 port (em0) to port 4 of a new Intel I350 quad-port card (igb3), which lifts the lab's ~90 Mbit/s cap. The console reassignment dropped the Tailscale interface and left the lab route on em0, and both were fixed the same afternoon. | complete | 1 |
 | 2026-12-05 | incident | [Sentry Gate beeps twice and won't POST with the Intel I350 installed](incidents/2026-12-05-sentrygate-i350-smbus-no-post.md) — With the Dell I350-T4 in its x16 slot, the Inspiron 530 beeped "no memory" and never booted. The card's SMBus pins (B5/B6) were clashing with the BIOS's RAM detection. Taping over those two gold fingers fixed it, and the card now runs at gigabit. | complete |  |
 | 2026-11-30 | build | [Heimdall app launcher on the Caddy CT](builds/2026-11-30-heimdall-app-launcher.md) — Put a phone-style tile launcher at apps.home.arpa, served by PHP-FPM inside the existing Caddy container. The family dashboard is the public front page; the full admin dashboard sits behind a password, and tiles are edited in the browser. | in-progress | 2 |

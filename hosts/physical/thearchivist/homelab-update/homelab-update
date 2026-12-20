@@ -50,8 +50,9 @@ DROP_SNAPSHOT_IDS=(104 115)
 # archive/models. These are updated with NO rollback point — a deliberate
 # choice made 2026-09-15; recovery is rebuilding from config. The report says
 # so on every run so it never becomes a silent assumption.
-# Same for 108 (archive/immich) and 111/112/113 (bulk2t/data), added 2026-11-30.
-NO_SNAPSHOT_IDS=(100 107 108 111 112 113)
+# Same for 108 (archive/immich) and 111/112/113 (bulk2t/data), added 2026-11-30,
+# and 120 music (bulk2t/data), added 2026-12-20 after its first run failed closed.
+NO_SNAPSHOT_IDS=(100 107 108 111 112 113 120)
 
 # A full thin pool takes every guest on it down, snapshots included. Refuse to
 # snapshot or update a container if the pool is already above these.
