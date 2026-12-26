@@ -35,7 +35,7 @@ open: 3
 |---|---|---|---|
 | `vmbr0` | LAN bridge (nic0) | 192.168.10.202/24 |  |
 | `vmbr1` | Isolated range bridge | — |  |
-| `idrac` | Out-of-band management | 192.168.10.245 | Not answering on 443 at 2026-11-12 check |
+| `idrac` | Out-of-band management | 192.168.10.245 | Shared LOM on nic0. Answers on 443 again since 2026-12-25 (old TLS only), after CT 120 was moved off .245 |
 
 ## Storage
 
@@ -43,7 +43,7 @@ open: 3
 |---|---|---|---|
 | `local` | dir | sda (232 GB, PERC VD) | ISOs, templates, host root |
 | `local-lvm` | lvmthin | sda | Guest root disks (60% full, 2.35x overprovisioned) |
-| `archive` | dir | sdb (931 GB) | Immich library, Takeout, DNS logs, samba share, budget backups |
+| `archive` | dir | sdb (931 GB) | Immich library, Takeout documents, DNS logs, samba share, budget backups |
 | `bulk2t` | dir | sdc (1.8 TB) | Media library and torrents (/data) |
 | `pbs` | pbs | sdd (1.8 TB, passed through to VM 150) | vzdump + file-level backups |
 
@@ -76,7 +76,7 @@ open: 3
 | [`lxc-dns-ipv6/`](lxc-dns-ipv6/) | each CT's `/etc/sysctl.d/99-no-ipv6-eth0.conf` | Disables IPv6 on container eth0 (AAAA blackhole fix) |
 | [`nightly-poweroff/`](nightly-poweroff/) | `/etc/cron.d/archivist-nightly-off`, `/usr/local/sbin/nightly-poweroff.sh` | 22:55 shutdown with a 07:45 RTC wake alarm |
 | [`ossec-additions.xml`](ossec-additions.xml) | `/var/ossec/etc/ossec.conf` (merged) | Host Wazuh agent additions |
-| [`pbs-precious/`](pbs-precious/) | `/etc/systemd/system/pbs-precious.{service,timer}` | 21:45 file-level PBS backup of Immich, Takeout and DNS logs from the archive disk |
+| [`pbs-precious/`](pbs-precious/) | `/etc/systemd/system/pbs-precious.{service,timer}` | 21:45 file-level PBS backup of Immich, Takeout documents and DNS logs from the archive disk |
 | [`responder-stop-first.service`](responder-stop-first.service) | **not deployed** | Stops CT 116 before other guests on shutdown so the responder doesn't page about its own host going down |
 | [`thinpool-guard/`](thinpool-guard/) | `/usr/local/sbin/thinpool-alert` + timer, `/etc/thinpool-alert.conf` | 15-minute LVM-thin fill alert to ntfy |
 
@@ -119,4 +119,4 @@ journalctl -t nightly-poweroff -b -1  # last night's wake alarm
 
 - [ ] `responder-stop-first.service` and the trim-every-CT change (commit 1ed7057) are in the repo but **not deployed**.
 - [ ] `nightly-poweroff.sh` still uses `tomorrow 07:45`; never run it by hand after midnight.
-- [ ] iDRAC (192.168.10.245) did not answer on 443 at the 2026-11-12 check.
+- [x] iDRAC (192.168.10.245) did not answer on 443 at the 2026-11-12 check. Cause found 2026-12-25: CT 120 was configured with the same address, so Sentry's ARP entry flipped between the two. CT 120 moved to .221 (the three Caddy routes and two app settings in CT 110 and CT 113 that named the old address were updated with it); .245 now resolves to the iDRAC MAC and 443 answers.

@@ -2,15 +2,17 @@
 title: "To-do: Fast SSD storage for guest disks (NVMe on a PCIe card)"
 date: 2026-12-02
 type: reference
-status: planned
+status: dropped
 hosts: [thearchivist, vm150-pbs, vm105-nextcloud, ct104-wazuh, ct108-immich]
 tags: [todo, storage, ssd, nvme, local-lvm, hardware]
 summary: "Move the local-lvm thin pool off the 250 GB budget SATA SSD behind the PERC 6/i and onto a 1 TB NVMe drive on a PCIe adapter, for space, TRIM and speed as Nextcloud gets more users."
 verified: 2026-12-02
-open: 6
+open: 5
 ---
 
 # To-do: Fast SSD storage for guest disks (NVMe on a PCIe card)
+
+> **Dropped 2026-12-25.** Tobias decided against NVMe. The SSD going in the optical bay ([to-do 7](2026-12-18-root-ssd-optical-bay.md)) becomes the only SSD in the Archivist, and it holds both the Proxmox root and every guest disk on SSD. The PNY moves to the spare gaming PC as its boot drive. The blocker list below stays as the record.
 
 > "I was already thinking ssd to relieve the stress from local-lvm for the root fs."
 
@@ -22,7 +24,7 @@ open: 6
 | **Why** | `local-lvm` is 69.5% full with 2.36 GiB free in the VG, and it sits on a DRAM-less SATA SSD that the PERC 6/i links at 1.5 Gb/s and can't TRIM. With Sentry's LAN at gigabit since 2026-12-05, disk is the next limit for multi-user Nextcloud |
 | **Recommendation** | A 1 TB TLC NVMe drive with DRAM (or a used enterprise NVMe with power-loss protection) on a ~$10 PCIe adapter in a free PCIe 2.0 x8 slot, as a new thin pool. Proxmox itself stays on the PNY SSD, because the R710 BIOS can't boot from NVMe |
 | **Depends on** | — (independent of the Sentry NIC swap) |
-| **Blockers** | 2 hardware · 2 software · 2 safety |
+| **Blockers** | 2 hardware · 1 software · 2 safety |
 
 ## Current state
 
@@ -58,7 +60,7 @@ Raise these before starting. Safety blockers come first.
 
 ### Software
 
-- [ ] **Prune old snapshots first.** Disks with snapshots can't simply be moved, and 37 snapshots are holding space (see the 2026-12-02 local-lvm diagnosis). Keep the ones you name, such as `collabora-working-v2`.
+- [x] **Prune old snapshots first.** Disks with snapshots can't simply be moved, and 37 snapshots are holding space (see the 2026-12-02 local-lvm diagnosis). Keep the ones you name, such as `collabora-working-v2`. Done 2026-12-19: 36 pruned, only the two `collabora-working-v2` snapshots left on local-lvm (pool 73.7% → 67.0%). See [the cleanup writeup](../writeups/changes/2026-12-19-thearchivist-disk-cleanup.md).
 - [ ] **New storage plus a disk-by-disk move.** `pvcreate`/`vgcreate nvme`, a thin pool with discard, `pvesm add lvmthin nvme-thin …`, then `qm disk move` (live) / `pct move-volume` (CT stopped) one guest at a time, and update `hosts/inventory.yml`.
 
 ## Decisions to make

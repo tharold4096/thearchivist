@@ -16,6 +16,7 @@ const iface = (role: string) => gate.interfaces.find((i) => i.role === role);
 const wan = iface('WAN');
 const lan = iface('LAN');
 const vpn = iface('VPN');
+const tvIf = iface('TV');
 
 const guests = keep.guests.map((s) => hostBySlug.get(s)!).sort((a, b) => (a.vmid ?? 0) - (b.vmid ?? 0));
 const inRange = (s: string) => hostBySlug.get(s)!.networks.includes('range');
@@ -28,6 +29,7 @@ const family = networkById.get('family-lan')!;
 const tailnet = networkById.get('tailnet')!;
 const lab = networkById.get('lab-lan')!;
 const range = networkById.get('range')!;
+const tv = networkById.get('family-tv');
 
 const running = hosts.filter((h) => h.status === 'running').length;
 const latest = listedDocs.filter((d) => d.type !== 'responder').slice(0, 5);
@@ -98,8 +100,24 @@ const topology = {
         <span class="sr-only">, {gate.status}</span>
       </a>
 
-      <div class="link-stub is-lan">
-        <span><b>{lan?.name}</b> LAN, {lan?.speed === '100baseTX' ? '100 Mbit' : lan?.speed}<br /><span class="num">{lan?.ip?.replace(/\/\d+$/, '')}</span></span>
+      <div class={tv ? 'plan-fork' : 'plan-fork is-single'}>
+        {tv && (
+          <div class="fork-side">
+            <div class="link-stub">
+              <span><b>{tvIf?.name}</b> TV, {tvIf?.speed === '100baseTX' ? '100 Mbit' : tvIf?.speed}<br /><span class="num">{tvIf?.ip?.replace(/\/\d+$/, '')}</span></span>
+            </div>
+            <section class="zone zone-tv" aria-label={tv.name}>
+              <a class="zone-label" href="#net-family-tv" data-net="family-tv">Family TV <span class="num">{tv.cidr}</span></a>
+              <div class="outside-node">
+                <strong>Family TV</strong>
+                Internet only, through the DNS filter. No lab, no family LAN.
+              </div>
+            </section>
+          </div>
+        )}
+        <div class="link-stub is-lan">
+          <span><b>{lan?.name}</b> LAN, {lan?.speed === '100baseTX' ? '100 Mbit' : lan?.speed}, via the 8-port switch<br /><span class="num">{lan?.ip?.replace(/\/\d+$/, '')}</span></span>
+        </div>
       </div>
 
       <section class="zone zone-lab" aria-label={lab.name}>

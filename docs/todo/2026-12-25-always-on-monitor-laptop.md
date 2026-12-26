@@ -1,0 +1,65 @@
+---
+title: "To-do: Always-on monitoring node on the 512 MB laptop"
+date: 2026-12-25
+type: reference
+status: planned
+hosts: [sentrygate, thearchivist]
+tags: [todo, monitoring, alerting, hardware, laptop]
+summary: "Turn the old 512 MB laptop into a tiny always-on watcher that stays up when the Archivist powers off each night and can still raise an alert if the Archivist or Sentry fails."
+verified: 2026-12-25
+open: 7
+---
+
+# To-do: Always-on monitoring node on the 512 MB laptop
+
+> "I still have the 512 MB RAM laptop that was planned to be an always-on node for monitoring."
+
+## At a glance
+
+| | |
+|---|---|
+| **Wanted** | Something that watches the lab when the Archivist is off or broken |
+| **Why** | Every alert path (ntfy CT 102, Checkmk CT 115, Wazuh CT 104) runs **on** the Archivist. The Archivist powers off at 22:55 every night (`/etc/cron.d/archivist-nightly-off`) and wakes on the RTC, so nothing notices if it doesn't come back, or if it dies during the day |
+| **Recommendation** | A minimal headless Linux with Gatus (one Go binary, about 30 MB of RAM) rather than Uptime Kuma (Node, 150 MB or more), alerting through a path that doesn't touch the Archivist. A NUT client too, so the laptop's battery acts as its UPS |
+| **Depends on** | [Lab switch](2026-12-25-lab-switch.md) |
+| **Blockers** | 3 hardware · 2 software · 2 safety |
+
+## Current state
+
+Nothing is deployed yet. The laptop isn't in `hosts/inventory.yml`. The July plan scoped Uptime Kuma for Sentry (then called "Arch"). It never went there.
+
+## Blockers
+
+Raise these before starting. Safety blockers come first.
+
+### Safety
+
+- [ ] **Harden it like any other lab host.** Lab LAN only, SSH keys only, no DNS or DHCP service, unattended security updates, and enrolled in Wazuh and Checkmk.
+- [ ] **An alert path that works with the Archivist off.** ntfy on CT 102 is down whenever the Archivist is. Either publish to a hard-to-guess topic on ntfy.sh with the message text kept generic, or run a second ntfy on the laptop and subscribe to it from your phone over Tailscale. Test it with the Archivist powered off.
+
+### Hardware
+
+- [ ] **Check what the CPU and disk can do.** `grep -wo lm /proc/cpuinfo` from a live USB: if it prints nothing, the CPU is 32-bit, and Debian 13 has dropped i386. Also run SMART on the disk, since an old laptop drive is the likeliest part to die.
+- [ ] **Make it come back by itself.** Power on after AC loss in the BIOS (or Wake-on-LAN from Sentry), `HandleLidSwitch=ignore`, and a battery that can ride out a short outage.
+- [ ] **Wire it to the switch** (a 100 Mbit NIC is fine for this) and give it a static IP or DHCP reservation.
+
+### Software
+
+- [ ] **Install the OS and remote access.** Debian 13 amd64 if the CPU is 64-bit. Otherwise Debian 12 i386 (supported to mid-2028) or Alpine x86. Then Tailscale with a tag that lets the admin laptop reach it, and nothing more.
+- [ ] **Set up the checks.** Gatus checks: Sentry (ping, DNS answer, the WAN through to the internet), the Archivist (8006, plus "up by 08:00" after the 07:45 wake, with quiet hours 22:50–07:55), the family apps through Caddy, and the NUT UPS status from Sentry. Then send a test alert of each kind.
+
+## Decisions to make
+
+- Which alert path (see Safety 2).
+- Whether to trim the Checkmk agent if RAM is tight. Gatus, Tailscale, the Wazuh agent and Checkmk should fit in 512 MB on a minimal install, but leave headroom and add zram swap.
+
+## Plan sketch
+
+1. Check the CPU and disk from a live USB, then pick the OS.
+2. Install, harden, add Tailscale, then enroll in Wazuh and Checkmk.
+3. Set up Gatus checks and alerts, and test each one with the target actually down.
+4. Write it up in `docs/writeups/builds/` and add a host page.
+
+## Done when
+
+- With the Archivist powered off outside the quiet hours, your phone gets an alert within a few minutes, and it gets one if the Archivist isn't up by 08:00.

@@ -20,9 +20,18 @@ Suggested order, because the later ones depend on the earlier ones:
 | 2 | [Add family users to Vaultwarden](2026-11-30-vaultwarden-family-users.md) | planned | 0 | 3 | 3 | — (phone apps use Tailscale HTTPS instead of 1) |
 | 3 | [Consider retiring the Samba server](2026-11-30-retire-samba.md) | planned (decision) | 1 | 4 | 3 | Nextcloud monitored and backed up |
 | 4 | [Single sign-on for the family apps](2026-11-30-sso-family-apps.md) | planned | 0 | 4 | 4 | 1, and 2 should be finished first |
-| 5 | [Fast SSD storage for guest disks (NVMe on a PCIe card)](2026-12-02-nvme-guest-storage.md) | planned | 2 | 2 | 2 | — |
 | 6 | [Per-device network traffic history (NetFlow collector)](2026-12-17-network-flow-history.md) (collecting since 2026-12-17; watching Sentry load) | in-progress | 1 | 1 | 1 | — |
+| 7 | [Proxmox root on an SSD in the optical bay](2026-12-18-root-ssd-optical-bay.md) (single drive on onboard SATA, off the PERC; **the only SSD from now on**) | planned | 3 | 3 | 2 | 8 |
+| 8 | [2 TB HDD in bay 0 as a second guest pool](2026-12-25-hdd-guest-pool.md) (**urgent:** local-lvm hit 80.4% and the 12-24 backup failed for 16 guests; drive fitted as `bulk2t-b`, long test passed) | in-progress | 0 | 4 | 1 | — |
+| 9 | [8-port gigabit switch on the lab LAN](2026-12-25-lab-switch.md) (in place since 12-25 ~19:08 at `192.168.10.2`) | in-progress | 0 | 1 | 1 | — |
+| 10 | [Always-on monitoring node on the 512 MB laptop](2026-12-25-always-on-monitor-laptop.md) | planned | 3 | 2 | 2 | 9 |
+| 11 | [Second gaming PC as a backup, transcode and always-on node](2026-12-25-gaming-pc-node.md) (PC pinned; PBS off-box first; boots from the PNY) | blocked | 3 | 3 | 3 | 7, 9, PC finished |
+
+Hardware deployment order from 2026-12-25: **8 → 7 → 9 → 10 → 11**. The PNY moves from the Archivist to the PC only after 7 is verified. The second 2 TB drive waits for 11.
 
 ## Done
 
-_None yet._
+| To-do | Outcome |
+|---|---|
+| [Separate network for the family TV, behind Sentry](2026-12-25-tv-isolated-network.md) | **Complete** 2026-12-25: Sentry `igb2` as FamilyTV (`192.168.30.0/24`), internet only, family DNS blocklist. [Writeup](../writeups/changes/2026-12-25-family-tv-network.md) |
+| [Fast SSD storage for guest disks (NVMe on a PCIe card)](2026-12-02-nvme-guest-storage.md) | **Dropped** 2026-12-25: the optical-bay SSD (7) is the only SSD instead, and the PNY goes to the gaming PC |

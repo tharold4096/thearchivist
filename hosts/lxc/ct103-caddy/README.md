@@ -107,4 +107,5 @@ Tiles and users are edited in the web UI: **Switch user → admin**, then the co
 
 - [ ] `actual.home.arpa` route points at 192.168.10.206:5006, where nothing listens (Actual Budget was retired).
 - [ ] Unbound host override on Sentry, `apps.home.arpa → 192.168.10.201`, not added yet.
+- [ ] **HTTP/3 off (2026-12-25, retest confirmed it fixed Immich on cellular).** Global options now hold `servers { protocols h1 h2 }` (backup `/etc/caddy/Caddyfile.bak-20261225-no-h3`). Reason: tailnet clients reach Caddy through Sentry's Tailscale subnet router, which relays connections in userspace (pf shows `192.168.10.1 → 192.168.10.201:443` over TCP and UDP). Immich on a phone over cellular stalled even on 16 KB thumbnails. Keep it off until tailnet clients stop going through Sentry's userspace relay (e.g. Immich gets its own tailnet node); then HTTP/3 can come back. The global `debug` option is also still on.
 - [ ] Heimdall isn't covered by homelab-update: Debian patches PHP, but Heimdall only updates when a release is swapped in by hand (see the build writeup).
