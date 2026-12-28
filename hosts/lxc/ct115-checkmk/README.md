@@ -23,12 +23,12 @@ open: 3
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) |
 | **OS** | Debian 13 |
 | **Address** | 192.168.10.215 |
-| **Resources** | 2 cores · 4 GiB RAM · 16 GB root |
+| **Resources** | 4 cores · 4 GiB RAM · 16 GB root |
 | **Web UI** | <https://checkmk.home.arpa> |
 | **Boot** | starts with the host |
 | **Status** | running (observed 2026-11-12) |
 | **Monitored by** | Checkmk |
-| **Backed up by** | vzdump → PBS nightly 21:00 |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 |
 
 ## Ports
 
@@ -74,6 +74,7 @@ pct snapshot 115 pre-change-$(date +%F)   # before you edit anything
 
 ## Known issues / follow-ups
 
-- [ ] Not monitored: VM 106 budget, CT 116 responder, CT 107 dns-audit.
+- [x] VM 106, CT 116 and CT 107 were not monitored; all three are now (checked 2026-12-28).
+- [ ] Not monitored: [Ambry](../../physical/ambry/README.md).
 - [ ] No IPv6 drop-in (built after the 2026-09-18 fix).
 - [ ] `automation-claude` user still present.

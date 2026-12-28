@@ -9,8 +9,8 @@ summary: >-
   161 of the responder's 245 jobs since October were noise (boot-time host-downs, NTP, CPU spikes).
   Checkmk now holds pages during boot, needs three bad checks in a row and averages CPU over 30 minutes.
   The responder waits for blips to clear, stops repeating itself, and can read every guest.
-verified: 2026-12-27
-open: 2
+verified: 2026-12-28
+open: 1
 ---
 
 # Quiet Checkmk's false alarms and let the responder see inside every guest
@@ -83,5 +83,5 @@ rm /usr/local/sbin/pve-read /usr/local/lib/pve-read-guests.py /etc/sudoers.d/pve
 
 ## Follow-ups
 
-- [ ] Check the first boot after this change (2026-12-28): no pages before 08:05, and none after it for hosts that came up normally.
+- [x] Checked 2026-12-28: no notifications from 18:00 the evening before through the morning. Check the first boot after this change (2026-12-28): no pages before 08:05, and none after it for hosts that came up normally.
 - [ ] After a week, recount responder jobs and see what still repeats.

@@ -28,7 +28,7 @@ open: 1
 | **Boot** | onboot yes |
 | **Status** | running, onboot yes (observed 2026-12-18) |
 | **Monitored by** | Checkmk agent (since 2026-12-18) · Wazuh agent 007 |
-| **Backed up by** | vzdump → PBS nightly 21:00 |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 |
 
 ## Ports
 

@@ -30,7 +30,7 @@ open: 0
 | **Status** | running (observed 2026-12-20) |
 | **Device passthrough** | `dev0: /dev/net/tun` (for Tailscale, 2026-12-20) |
 | **Monitored by** | Checkmk, Wazuh agent 014 |
-| **Backed up by** | vzdump → PBS nightly 21:00 (media on bulk2t not backed up). `pct snapshot` refused (bind mount); use `vzdump 100 --storage pbs` before changes |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 (media on bulk2t not backed up). `pct snapshot` refused (bind mount); use `vzdump 100 --storage ambry` before changes |
 
 ## Ports
 
@@ -55,7 +55,7 @@ _None yet. Anything changed on this host goes here, secrets as `<SET-ON-HOST>`._
 pct status 100                       # on thearchivist
 pct exec 100 -- systemctl --failed   # anything broken inside?
 pct enter 100                        # shell
-vzdump 100 --storage pbs --mode snapshot   # before you edit anything (pct snapshot is refused: bind mount)
+vzdump 100 --storage ambry --mode snapshot   # before you edit anything (pct snapshot is refused: bind mount)
 pct exec 100 -- tailscale status          # tailnet node `jellyfin`
 ```
 

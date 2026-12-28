@@ -2,7 +2,7 @@
 title: "ct105-nuclei-scanner — Vulnerability scanner (Nuclei), run on demand"
 date: 2026-11-12
 type: host
-status: stopped
+status: retired
 hosts: [ct105-nuclei-scanner]
 tags: [lxc]
 summary: "Vulnerability scanner (Nuclei), run on demand"
@@ -13,6 +13,8 @@ open: 0
 # ct105-nuclei-scanner
 
 > Vulnerability scanner (Nuclei), run on demand.
+
+_Not present on the Archivist when checked on 2026-12-28; this page is kept as the record of how it was set up._
 
 ## At a glance
 
@@ -27,7 +29,7 @@ open: 0
 | **Boot** | **manual start** (onboot 0) |
 | **Status** | stopped (observed 2026-11-12) |
 | **Monitored by** | **nothing** |
-| **Backed up by** | vzdump → PBS nightly 21:00 (when present) |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 (when present) |
 
 ## Ports
 

@@ -2,33 +2,35 @@
 title: "vm150-pbs — Proxmox Backup Server"
 date: 2026-09-28
 type: host
-status: running
+status: retired
 hosts: [vm150-pbs]
 tags: [vm]
-summary: "Proxmox Backup Server — datastore store1 on a passed-through 2 TB disk"
-verified: 2026-11-12
-open: 1
+summary: "Old Proxmox Backup Server, replaced by Ambry; switched off, disk kept"
+verified: 2026-12-28
+open: 2
 ---
 
 # vm150-pbs
 
-> Proxmox Backup Server — datastore store1 on a passed-through 2 TB disk.
+> Old Proxmox Backup Server, replaced by Ambry; switched off, disk kept.
+
+Its datastore still holds the backups up to 2026-12-27. To bring it back, use the [rollback steps](../../../docs/writeups/changes/2026-12-28-backups-to-ambry.md#rollback).
 
 ## At a glance
 
 | | |
 |---|---|
-| **Role** | Proxmox Backup Server — datastore store1 on a passed-through 2 TB disk |
+| **Role** | Old Proxmox Backup Server, replaced by Ambry; switched off, disk kept |
 | **Kind** | Virtual machine (VM 150) |
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) |
 | **OS** | Debian 13 (Proxmox Backup Server) |
 | **Address** | 192.168.10.220 |
 | **Resources** | 2 cores · 4 GiB RAM · 32 GB root · 1862 GB data disk |
 | **Web UI** | <https://192.168.10.220:8007> |
-| **Boot** | starts with the host |
-| **Status** | running (observed 2026-11-12) |
-| **Monitored by** | Checkmk |
-| **Backed up by** | Excluded from vzdump (it is the backup target) |
+| **Boot** | does not start with the host |
+| **Status** | retired 2026-12-28, switched off |
+| **Monitored by** | Nothing (removed from Checkmk 2026-12-28) |
+| **Backed up by** | Excluded from vzdump |
 
 ## Ports
 
@@ -59,8 +61,10 @@ qm shutdown 150 && qm start 150                 # disk/CPU changes need a full s
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-28 | change | [All backups moved to Ambry, VM 150 retired](../../../docs/writeups/changes/2026-12-28-backups-to-ambry.md) | complete |
 | 2026-09-28 | build | [Thin-pool guard and ntfy delivery fixes](../../../docs/writeups/builds/2026-09-28-thinpool-guard.md) | complete |
 
 ## Known issues / follow-ups
 
-- [ ] SSH host key fails verification from the Archivist; unexplained.
+- [ ] After about two weeks of clean Ambry backups (2027-01-10), delete this VM and reuse its 2 TB disk. That destroys the old backup copy.
+- [ ] Remove Wazuh agent 021 (`pbs`).

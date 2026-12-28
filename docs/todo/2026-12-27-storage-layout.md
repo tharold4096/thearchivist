@@ -3,7 +3,7 @@ title: "To-do: Four 2 TB drives as one RAID-5 media pool"
 date: 2026-12-27
 type: reference
 status: planned
-hosts: [thearchivist, vm150-pbs, vm101-samba, vm105-nextcloud, ct108-immich]
+hosts: [thearchivist, ambry, vm150-pbs, vm101-samba, vm105-nextcloud, ct108-immich]
 tags: [todo, storage, hdd, raid, perc, media, immich, nextcloud, backups]
 summary: "Once the SSD frees the last bay, put four 2 TB SAS drives in one RAID-5 for media, and keep the 1 TB mirror for photos and documents."
 verified: 2026-12-27
@@ -70,7 +70,7 @@ Raise these before starting. Safety blockers come first.
 
 ### Safety
 
-- [ ] **Prove Ambry before wiping the PBS drive.** It took over the nightly job on 2026-12-27. Wait for about two weeks of clean runs, then test-restore one VM and some Immich photos. Wiping VD3 destroys the older backup copy.
+- [ ] **Prove Ambry before wiping the PBS drive.** It took over the nightly job on 2026-12-27. Wait for about two weeks of clean runs, then test-restore one VM and some Immich photos. Restores passed on 2026-12-28 ([evidence](../writeups/changes/2026-12-28-backups-to-ambry.md)); the two weeks end 2027-01-10. Wiping VD3 destroys the older backup copy.
 - [ ] **Copy `bulk2t` to `archive` and verify it before building the array,** because the build erases all four 2 TB drives. Use `rsync -aHAX --sparse` (`-H` keeps the hardlinks; without it the copy nearly doubles). Stop the media containers and VM 119 first. Compare file counts, sizes and checksums, and check free space on the day.
 - [ ] **Leave VD1 (`archive`) alone.** Save `megacli -LDInfo -Lall -aALL` and `-PDList` before and after, and match the 2 TB drives by serial number, not slot order.
 
@@ -93,7 +93,7 @@ Raise these before starting. Safety blockers come first.
 ## Plan sketch
 
 1. Finish the SSD move, upgrade Ambry's disk and prove its restores.
-2. Retire VM 150 and remove the old `pbs` storage entry.
+2. ~~Retire VM 150~~ (off since 2026-12-28); remove the disabled `pbs` storage entry.
 3. Fit and test the fourth drive.
 4. Copy `bulk2t` to `archive` and verify it.
 5. Delete VD2, VD3 and VD4, build the RAID-5, create the filesystem (GPT, since it's over 2 TB) and mount it at `/mnt/pve/bulk2t`, so no guest config changes.

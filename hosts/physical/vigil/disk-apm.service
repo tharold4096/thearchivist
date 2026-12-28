@@ -1,0 +1,10 @@
+[Unit]
+Description=Stop the disk parking its heads constantly (APM 254)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/smartctl -s apm,254 /dev/sda
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

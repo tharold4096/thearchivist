@@ -7,7 +7,7 @@ A two-site security homelab built on second-hand hardware, and the record of how
 <a href="https://tharold4096.github.io/thearchivist/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/topology-dark.png">
-    <img src="docs/assets/topology-light.png" alt="The site's topology view with the Caddy reverse proxy selected: its address, ports and the hosts it fronts." width="900">
+    <img src="docs/assets/topology-light.png" alt="The site's topology view with the Ambry backup server selected: its address, ports and what depends on it." width="900">
   </picture>
 </a>
 
@@ -17,14 +17,14 @@ A firewall from 2008 and a decommissioned rack server run a small production net
 
 It was built under real constraints: a housing policy that bans network equipment, discontinued residence-hall ethernet, and a shared family network that the lab is not allowed to disrupt. Those constraints shaped the architecture more than any preference did.
 
-| | As of 12 Nov 2026 |
+| | As of 28 Dec 2026 |
 |---|---|
-| **Hosts** | 19 documented: 2 physical machines, 10 containers, 5 VMs, 2 clients |
+| **Hosts** | 25 documented: 4 physical machines, 11 containers, 8 VMs, 2 clients (one container and one VM retired) |
 | **Firewall** | OPNsense on a 2008 Dell Inspiron 530: inline router, Unbound DNS filter, Tailscale subnet router |
-| **Hypervisor** | Proxmox VE 9.2 on a Dell PowerEdge R710 (24 threads, 94 GiB RAM), powered off overnight and woken by RTC alarm |
-| **Detection and monitoring** | Wazuh SIEM, Checkmk across 17 hosts and about 400 services, push alerts through self-hosted ntfy |
-| **Automation** | Weekly patch runner with snapshot and hold gates, nightly Proxmox Backup Server jobs, an LLM alert responder gated by phone approval |
-| **Record** | 41 writeups, 12 incident records published by the responder, 58 open follow-ups tracked |
+| **Hypervisor** | Proxmox VE 9.3 on a Dell PowerEdge R710 (24 threads, 94 GiB RAM), powered off overnight and woken by RTC alarm |
+| **Detection and monitoring** | Wazuh SIEM, Checkmk across 23 hosts and about 620 services, push alerts through self-hosted ntfy |
+| **Automation** | Weekly patch runner with snapshot and hold gates, nightly backups to a separate Proxmox Backup Server, an LLM alert responder gated by phone approval |
+| **Record** | 74 writeups, 185 incident records published by the responder, 189 open follow-ups tracked |
 
 ## Highlights
 
@@ -58,6 +58,8 @@ Each line links to the full writeup, which shows the diagnosis, the commands and
   │  10 containers, 5 VMs                    192.168.10.202     │
   │  ┌ isolated range, no uplink: gateway + vulnerable target ┐ │
   └─────────────────────────────────────────────────────────────┘
+     also on the Lab LAN, each on its own hardware:
+     Ambry  backups  192.168.10.3      Vigil  watcher  192.168.10.4
 ```
 
 Family devices connect to the home router directly. They never route through Sentry Gate, never see the lab subnet, and are unaffected if the lab fails. That containment is the most important constraint in the design.
@@ -69,7 +71,8 @@ Family devices connect to the home router directly. They never route through Sen
 | Detection and monitoring | [`ct104-wazuh`](hosts/lxc/ct104-wazuh/), [`ct115-checkmk`](hosts/lxc/ct115-checkmk/), [`ct107-dns-audit`](hosts/lxc/ct107-dns-audit/) |
 | Automated response | [`ct116-responder`](hosts/lxc/ct116-responder/) |
 | Family services: media, photos, files, passwords, budget | [`ct100-jellyfin`](hosts/lxc/ct100-jellyfin/), [`ct108-immich`](hosts/lxc/ct108-immich/), [`vm101-samba`](hosts/vm/vm101-samba/), [`ct200-vaultwarden`](hosts/lxc/ct200-vaultwarden/), [`vm106-budget`](hosts/vm/vm106-budget/) |
-| Backups | [`vm150-pbs`](hosts/vm/vm150-pbs/) |
+| Backups | [`ambry`](hosts/physical/ambry/) (its own hardware) |
+| Always-on watcher (in progress) | [`vigil`](hosts/physical/vigil/) |
 | Attack range and scanning | [`vm210-range-gw`](hosts/vm/vm210-range-gw/), [`vm211-target-juice`](hosts/vm/vm211-target-juice/), [`ct105-nuclei-scanner`](hosts/lxc/ct105-nuclei-scanner/) |
 | Clients | [`omarchy`](hosts/clients/omarchy/) (admin laptop), [`towerofpower`](hosts/clients/towerofpower/) (dorm desktop: AD lab, Kali and Parrot VMs) |
 
@@ -94,7 +97,7 @@ These came out of the build rather than being decided up front.
 ```text
 hosts/                 one folder per machine: summary README + every config deployed on it
   inventory.yml        machine-readable inventory (IPs, ports, roles, dependencies)
-  physical/            sentrygate (OPNsense firewall), thearchivist (Proxmox host)
+  physical/            sentrygate (firewall), thearchivist (Proxmox host), ambry (backups), vigil (watcher)
   lxc/ctNNN-name/      Proxmox containers by VMID
   vm/vmNNN-name/       Proxmox VMs by VMID
   clients/             omarchy (admin laptop), towerofpower (dorm desktop)
@@ -125,7 +128,7 @@ Secrets never live here. Credentials and ntfy topic names are `<SET-ON-HOST>` pl
 
 ## Still open
 
-The lab is not finished and the docs say so. All 123 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
+The lab is not finished and the docs say so. All 189 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
 
 - The responder re-diagnoses a flapping alert every time; flap suppression is proposed but not built.
 - A broad Tailscale pass rule on the firewall shadows the narrower per-device rules.

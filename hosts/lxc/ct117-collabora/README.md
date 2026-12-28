@@ -29,7 +29,7 @@ open: 6
 | **Web UI** | `https://collabora.home.arpa` via Caddy. There is no UI at the root, which just returns `OK`. Admin console: `https://collabora.home.arpa/browser/dist/admin/admin.html` (user `admin`, password in Vaultwarden) |
 | **Boot** | onboot yes |
 | **Monitored by** | **nothing yet** |
-| **Backed up by** | vzdump → PBS nightly 21:00 (the job covers all guests except 150, 210, 211) |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 (the job covers all guests except 150, 210, 211) |
 
 ## How it fits together
 

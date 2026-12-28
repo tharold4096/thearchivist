@@ -1033,6 +1033,11 @@ table.is-tight td {
   border-radius: var(--radius);
   padding: 12px;
 }
+/* Physical machines on the lab LAN that are not the hypervisor. */
+.besides {
+  margin-bottom: 16px;
+  padding: 0 13px;
+}
 .keep-head.node {
   grid-template-columns: auto minmax(0, 1fr) auto;
   margin-bottom: 14px;

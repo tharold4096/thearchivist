@@ -98,6 +98,7 @@ export interface StatusSnapshot {
 
 const raw = parse(readTracked('hosts/inventory.yml')) as {
   verified: string;
+  status_verified?: string;
   networks: Omit<Network, 'members'>[];
   hosts: any[];
 };
@@ -108,13 +109,13 @@ const stripMask = (ip: string) => ip.replace(/\/\d+$/, '');
  * The one place host status comes from.
  *
  * Today it is the `status` field of each inventory entry, observed on
- * `verified`. If a tracked `status.json` appears at the repo root (the planned
+ * `status_verified` (or `verified` when that is absent). If a tracked `status.json` appears at the repo root (the planned
  * CT 116 job), it wins, and nothing else in the site has to change:
  *   { "as_of": "2026-12-01", "live": true, "hosts": { "ct100-jellyfin": "running", ... } }
  */
 function loadStatus(): StatusSnapshot {
   const fromInventory: StatusSnapshot = {
-    asOf: String(raw.verified),
+    asOf: String(raw.status_verified ?? raw.verified),
     live: false,
     hosts: Object.fromEntries(raw.hosts.map((h) => [h.slug, (h.status ?? 'unknown') as Status])),
   };

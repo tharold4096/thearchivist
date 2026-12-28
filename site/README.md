@@ -34,7 +34,7 @@ To change what the site says, edit those files and push to `main`. The workflow 
 
 ## Status
 
-Host status is a snapshot: the `status` of each host in the inventory, observed on the inventory's `verified` date. It all flows through `loadStatus()` in `src/lib/inventory.ts`. If a tracked `status.json` appears at the repo root, it takes over without other changes:
+Host status is a snapshot: the `status` of each host in the inventory, observed on the inventory's `status_verified` date (or `verified`, if that's missing). It all flows through `loadStatus()` in `src/lib/inventory.ts`. If a tracked `status.json` appears at the repo root, it takes over without other changes:
 
 ```json
 { "as_of": "2026-12-01", "live": true, "hosts": { "ct100-jellyfin": "running" } }

@@ -28,7 +28,7 @@ open: 0
 | **Boot** | starts with the host |
 | **Status** | running (observed 2026-11-12) |
 | **Monitored by** | Checkmk, Wazuh agent 006 |
-| **Backed up by** | vzdump → PBS nightly 21:00 |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 |
 
 ## Ports
 

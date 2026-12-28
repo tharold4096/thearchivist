@@ -28,7 +28,7 @@ open: 8
 | **Web UI** | <https://nextcloud.home.arpa> via [ct103-caddy](../../lxc/ct103-caddy/README.md). `https://192.168.10.152` still works directly |
 | **Boot** | on boot (`onboot: 1`) |
 | **Monitored by** | Checkmk agent (TLS, pull) · Wazuh agent `022` (group `lxc-data`), since 2026-12-18 |
-| **Backed up by** | vzdump → PBS nightly 21:00 (confirmed 2026-12-18) |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 (confirmed 2026-12-18) |
 
 ## Layout on disk
 

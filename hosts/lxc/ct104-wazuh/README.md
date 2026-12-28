@@ -28,7 +28,7 @@ open: 1
 | **Boot** | starts with the host |
 | **Status** | running (observed 2026-11-12) |
 | **Monitored by** | Checkmk, Wazuh agent 000 (manager) |
-| **Backed up by** | vzdump → PBS nightly 21:00 |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 |
 
 ## Ports
 
@@ -73,4 +73,5 @@ pct snapshot 104 pre-change-$(date +%F)   # before you edit anything
 
 ## Known issues / follow-ups
 
-- [ ] Agent 015 `actualbudget` is stale; CT 115, CT 116, VM 106 and VM 150 have no agent.
+- [x] CT 115, CT 116 and VM 106 had no agent; they are 017, 018 and 020 now (checked 2026-12-28).
+- [ ] Agent 021 `pbs` is left over from the retired VM 150; remove it. Ambry has no agent yet.

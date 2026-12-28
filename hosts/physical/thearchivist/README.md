@@ -7,7 +7,7 @@ hosts: [thearchivist]
 tags: [physical]
 summary: "Proxmox VE hypervisor running every lab service"
 verified: 2026-11-12
-open: 3
+open: 1
 ---
 
 # thearchivist
@@ -20,7 +20,7 @@ open: 3
 |---|---|
 | **Role** | Proxmox VE hypervisor running every lab service |
 | **Kind** | Physical machine |
-| **OS** | Proxmox VE 9.2.26 (kernel 7.0.14-28-pve) |
+| **OS** | Proxmox VE 9.3.1 (kernel 7.0.14-36-pve) |
 | **Address** | 192.168.10.202/24 (vmbr0), 192.168.10.245 (idrac) |
 | **Resources** | Dell PowerEdge R710, 24 threads (2x Xeon E5645), 94 GiB RAM, PERC 6/i |
 | **Web UI** | <https://192.168.10.202:8006> |
@@ -45,7 +45,8 @@ open: 3
 | `local-lvm` | lvmthin | sda | Guest root disks (60% full, 2.35x overprovisioned) |
 | `archive` | dir | sdb (931 GB) | Immich library, Takeout documents, DNS logs, samba share, budget backups |
 | `bulk2t` | dir | sdc (1.8 TB) | Media library and torrents (/data) |
-| `pbs` | pbs | sdd (1.8 TB, passed through to VM 150) | vzdump + file-level backups |
+| `ambry` | pbs | [Ambry](../ambry/README.md), datastore `main` | vzdump + file-level backups, since 2026-12-27 |
+| `pbs` | pbs | sdd (1.8 TB, passed through to VM 150) | Disabled 2026-12-28; old backups kept until the disk is reused |
 
 ## Ports
 
@@ -63,7 +64,7 @@ open: 3
 
 ## Depends on / needed by
 
-- **Needs:** [sentrygate](../sentrygate/README.md)
+- **Needs:** [sentrygate](../sentrygate/README.md), [ambry](../ambry/README.md) (backups)
 - **Needed by:** nothing recorded
 
 ## Configuration in this repo
@@ -72,11 +73,11 @@ open: 3
 |---|---|---|
 | [`fan-watchdog/`](fan-watchdog/) | `/usr/local/bin/fan-watchdog.sh`, `fan-watchdog.service` | Quiet manual fan speed via IPMI; hands control back to the BMC at 75 °C or on any bad reading |
 | [`hardware.md`](hardware.md) | — | R710 hardware baseline as acquired |
-| [`homelab-update/`](homelab-update/) | `/usr/local/sbin/homelab-update` + systemd units | Sunday 08:15 patch runner for host, all running LXCs and VMs 101/106/150, with snapshots and hold gates |
+| [`homelab-update/`](homelab-update/) | `/usr/local/sbin/homelab-update` + systemd units | Sunday 08:15 patch runner for host, all running LXCs and VMs 101/105/106/118/119, with snapshots and hold gates |
 | [`lxc-dns-ipv6/`](lxc-dns-ipv6/) | each CT's `/etc/sysctl.d/99-no-ipv6-eth0.conf` | Disables IPv6 on container eth0 (AAAA blackhole fix) |
 | [`nightly-poweroff/`](nightly-poweroff/) | `/etc/cron.d/archivist-nightly-off`, `/usr/local/sbin/nightly-poweroff.sh` | 22:55 shutdown with a 07:45 RTC wake alarm |
 | [`ossec-additions.xml`](ossec-additions.xml) | `/var/ossec/etc/ossec.conf` (merged) | Host Wazuh agent additions |
-| [`pbs-precious/`](pbs-precious/) | `/etc/systemd/system/pbs-precious.{service,timer}` | 21:45 file-level PBS backup of Immich, Takeout documents and DNS logs from the archive disk |
+| [`pbs-precious/`](pbs-precious/) | `/etc/systemd/system/pbs-precious.{service,timer}` | 21:45 file-level backup to Ambry of Immich, Takeout documents and DNS logs from the archive disk |
 | [`responder-stop-first.service`](responder-stop-first.service) | **not deployed** | Stops CT 116 before other guests on shutdown so the responder doesn't page about its own host going down |
 | [`thinpool-guard/`](thinpool-guard/) | `/usr/local/sbin/thinpool-alert` + timer, `/etc/thinpool-alert.conf` | 15-minute LVM-thin fill alert to ntfy |
 
@@ -93,6 +94,7 @@ journalctl -t nightly-poweroff -b -1  # last night's wake alarm
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-28 | change | [All backups moved to Ambry, VM 150 retired](../../../docs/writeups/changes/2026-12-28-backups-to-ambry.md) | complete |
 | 2026-12-20 | incident | [Weekly patch run fails on nextcloud-vm with grub-pc half-configured](../../../docs/writeups/incidents/2026-12-20-nextcloud-grub-pc-install-devices.md) | complete |
 | 2026-11-02 | change | [Sure slow pages: 2 Puma workers and 4 cores](../../../docs/writeups/changes/2026-11-02-sure-page-speed.md) | complete |
 | 2026-10-27 | change | [Sure budget VM: close signups, pin image, add guest agent](../../../docs/writeups/changes/2026-10-27-sure-audit-hardening.md) | complete |

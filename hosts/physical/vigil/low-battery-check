@@ -1,0 +1,11 @@
+#!/bin/sh
+# Shut down cleanly when unplugged and the battery is nearly empty.
+LOW=${LOW:-15}
+ac=$(cat /sys/class/power_supply/ACAD/online) || exit 1
+pct=$(cat /sys/class/power_supply/BAT1/capacity) || exit 1
+[ -n "$DRY" ] && echo "plugged in: $ac, battery: $pct%, limit: $LOW%"
+if [ "$ac" = 0 ] && [ "$pct" -le "$LOW" ]; then
+    [ -n "$DRY" ] && { echo "WOULD SHUT DOWN"; exit 0; }
+    logger -t low-battery "Battery at $pct% and unplugged, shutting down"
+    systemctl poweroff
+fi

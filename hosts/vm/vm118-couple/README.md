@@ -29,7 +29,7 @@ What the app does is deliberately not documented here. This page covers the infr
 | **Web UI** | `https://burrow.<tailnet>.ts.net` (Tailscale Serve, **tailnet only**; Funnel off) |
 | **Boot** | onboot yes |
 | **Monitored by** | Checkmk agent (TLS, pull) · Wazuh agent `023` (group `lxc-edge`) |
-| **Backed up by** | vzdump → PBS nightly 21:00 (job `all 1`); the app also writes SQLite snapshots to `/var/lib/couple` |
+| **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 (job `all 1`); the app also writes SQLite snapshots to `/var/lib/couple` |
 | **Patched by** | `homelab-update` weekly (VM list since 2026-12-18) + unattended-upgrades |
 
 ## Ports

@@ -18,6 +18,8 @@
 #   web         the URL a person actually opens
 
 verified: 2026-11-12
+# Guest and machine states were re-read on this date (the map and status badges show it).
+status_verified: 2026-12-28
 
 networks:
   - id: lab-lan
@@ -86,7 +88,7 @@ hosts:
     group: physical
     role: Proxmox VE hypervisor running every lab service
     hardware: Dell PowerEdge R710, 24 threads (2x Xeon E5645), 94 GiB RAM, PERC 6/i
-    os: Proxmox VE 9.2.26 (kernel 7.0.14-28-pve)
+    os: Proxmox VE 9.3.1 (kernel 7.0.14-36-pve)
     status: running
     schedule: Powers off 23:00, RTC wake 07:45 (nightly-poweroff cron)
     interfaces:
@@ -98,7 +100,8 @@ hosts:
       - { id: local-lvm, type: lvmthin, device: sda, size: 150 GiB, use: "Guest root disks (60% full, 2.35x overprovisioned)" }
       - { id: archive,   type: dir,     device: sdb (931 GB), use: "Immich library, Takeout documents, DNS logs, samba share, budget backups" }
       - { id: bulk2t,    type: dir,     device: sdc (1.8 TB), use: Media library and torrents (/data) }
-      - { id: pbs,       type: pbs,     device: "sdd (1.8 TB, passed through to VM 150)", use: "vzdump + file-level backups" }
+      - { id: ambry,     type: pbs,     device: "Ambry (192.168.10.3), datastore main", use: "vzdump + file-level backups, since 2026-12-27" }
+      - { id: pbs,       type: pbs,     device: "sdd (1.8 TB, passed through to VM 150)", use: "Disabled 2026-12-28; old backups kept until the disk is reused" }
     ports:
       - { port: 22,   proto: tcp, service: sshd,                  bind: all, via: direct }
       - { port: 111,  proto: tcp, service: rpcbind,               bind: all, via: direct }
@@ -106,9 +109,50 @@ hosts:
       - { port: 6556, proto: tcp, service: Checkmk agent,         bind: all, via: direct }
       - { port: 8006, proto: tcp, service: Proxmox web UI / API,  bind: all, via: direct }
     web: https://192.168.10.202:8006
-    depends_on: [sentrygate]
+    depends_on: [sentrygate, ambry]
     monitored: { checkmk: true, wazuh: "002" }
     backup: Host config not backed up by PBS; configs live in this repo
+
+  - slug: ambry
+    name: Ambry
+    kind: physical
+    group: physical
+    role: Proxmox Backup Server on its own hardware; every nightly backup lands here
+    hardware: HP Pavilion g6 laptop, Core i3-2350M (4 threads), 4 GB RAM, 500 GB Seagate ST9500325AS
+    os: Proxmox Backup Server 4.2 (Debian 13)
+    status: running
+    notes: "Built 2026-12-26. On the lab UPS as a NUT client of Sentry; no battery detected in the laptop."
+    interfaces:
+      - { name: nic0, role: LAN, ip: 192.168.10.3/24, network: lab-lan, speed: 100baseTX }
+    storage:
+      - { id: main, type: pbs datastore, device: "/backup/main on the 500 GB drive", use: "Every guest backup, photos, documents and DNS logs (44% used 2026-12-28)" }
+    ports:
+      - { port: 22,   proto: tcp, service: sshd,             bind: all, via: direct }
+      - { port: 111,  proto: tcp, service: rpcbind,          bind: all, via: direct }
+      - { port: 8007, proto: tcp, service: PBS web UI / API, bind: all, via: direct }
+    web: https://192.168.10.3:8007
+    depends_on: [sentrygate]
+    monitored: { checkmk: false, wazuh: null }
+    backup: None; it holds the only copy of the backups until the off-site copy exists
+
+  - slug: vigil
+    name: Vigil
+    kind: physical
+    group: physical
+    role: Small always-on laptop that will watch the lab while the Archivist is off or broken
+    hardware: Acer Aspire 3690 laptop, Celeron M 520 (1 core), 512 MB RAM, 80 GB Toshiba MK8034GSX
+    os: Debian 13.8
+    status: running
+    notes: "Built 2026-12-27. Base system and hardening done; the checks and alert path are not installed yet. Runs on its own battery in an outage."
+    interfaces:
+      - { name: eth0, role: LAN, ip: 192.168.10.4/24, network: lab-lan }
+    ports:
+      - { port: 22,   proto: tcp, service: "sshd (keys only, no root)", bind: all, via: direct, notes: "nftables: lab LAN only" }
+      - { port: 6556, proto: tcp, service: Checkmk agent,  bind: all, via: direct, notes: "nftables: from Checkmk 192.168.10.215 only" }
+    web: null
+    depends_on: [sentrygate]
+    monitored: { checkmk: true, wazuh: "025" }
+    backup: None; its configs are in this repo
 
   # ---------------------------------------------------------------- LXC
   - slug: ct100-jellyfin
@@ -130,7 +174,7 @@ hosts:
     web: https://jellyfin.home.arpa
     depends_on: [ct103-caddy, sentrygate]
     monitored: { checkmk: true, wazuh: "014" }
-    backup: vzdump → PBS nightly 21:00 (media on bulk2t not backed up)
+    backup: vzdump → Ambry nightly 21:00 (media on bulk2t not backed up)
 
   - slug: ct102-ntfy
     name: ntfy
@@ -150,7 +194,7 @@ hosts:
     web: http://ntfy.home.arpa
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "004" }
-    backup: vzdump → PBS nightly 21:00
+    backup: vzdump → Ambry nightly 21:00
 
   - slug: ct103-caddy
     name: caddy
@@ -184,7 +228,7 @@ hosts:
     web: https://apps.home.arpa
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "005" }
-    backup: vzdump → PBS nightly 21:00
+    backup: vzdump → Ambry nightly 21:00
 
   - slug: ct104-wazuh
     name: wazuh
@@ -207,7 +251,7 @@ hosts:
     web: https://wazuh.home.arpa
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "000 (manager)" }
-    backup: vzdump → PBS nightly 21:00
+    backup: vzdump → Ambry nightly 21:00
 
   - slug: ct105-nuclei-scanner
     name: nuclei-scanner
@@ -219,12 +263,12 @@ hosts:
     ip: dhcp
     resources: { cores: 2, memory_mb: 2048, disk_gb: 15 }
     onboot: false
-    status: stopped
+    status: retired
     ports: []
     web: null
     depends_on: [sentrygate]
     monitored: { checkmk: false, wazuh: null }
-    backup: vzdump → PBS nightly 21:00 (when present)
+    backup: vzdump → Ambry nightly 21:00 (when present)
 
   - slug: ct107-dns-audit
     name: dns-audit
@@ -233,7 +277,7 @@ hosts:
     runs_on: thearchivist
     role: DNS accountability — attests Sentry's blocking config and reviews DNS logs
     os: Debian 13 (trixie)
-    ip: "dhcp (192.168.10.170 on 2026-12-18, no reservation)"
+    ip: dhcp  # dhcp (192.168.10.170 on 2026-12-18, no reservation)
     resources: { cores: 6, memory_mb: 8192, disk_gb: 32 }
     mounts: ["/mnt/pve/archive/dnslogs → /srv/dnslogs", "/mnt/pve/bulk2t/models → /srv/models"]
     onboot: true
@@ -244,7 +288,7 @@ hosts:
     web: null
     depends_on: [sentrygate, ct102-ntfy]
     monitored: { checkmk: true, wazuh: "007" }
-    backup: vzdump → PBS nightly 21:00
+    backup: vzdump → Ambry nightly 21:00
 
   - slug: ct108-immich
     name: immich
@@ -266,17 +310,17 @@ hosts:
     web: https://immich.home.arpa
     depends_on: [ct103-caddy, sentrygate]
     monitored: { checkmk: true, wazuh: "016" }
-    backup: vzdump → PBS nightly 21:00; library via pbs-precious (file-level, 21:45)
+    backup: vzdump → Ambry nightly 21:00; library via pbs-precious (file-level, 21:45)
 
   - slug: ct115-checkmk
     name: checkmk
     kind: lxc
     vmid: 115
     runs_on: thearchivist
-    role: Monitoring — Checkmk Community, 17 hosts, alerts to ntfy and the responder
+    role: Monitoring — Checkmk Community, 23 hosts, alerts to ntfy and the responder
     os: Debian 13
     ip: 192.168.10.215
-    resources: { cores: 2, memory_mb: 4096, disk_gb: 16 }
+    resources: { cores: 4, memory_mb: 4096, disk_gb: 16 }
     onboot: true
     status: running
     ports:
@@ -287,8 +331,8 @@ hosts:
       - { port: 6556, proto: tcp, service: Checkmk agent,     bind: all, via: direct }
     web: https://checkmk.home.arpa
     depends_on: [sentrygate, ct102-ntfy]
-    monitored: { checkmk: true, wazuh: null }
-    backup: vzdump → PBS nightly 21:00
+    monitored: { checkmk: true, wazuh: "017" }
+    backup: vzdump → Ambry nightly 21:00
 
   - slug: ct116-responder
     name: responder
@@ -306,8 +350,8 @@ hosts:
       - { port: 8787, proto: tcp, service: Responder approval API, bind: 192.168.10.216, via: tailscale }
     web: null
     depends_on: [ct115-checkmk, ct102-ntfy, sentrygate]
-    monitored: { checkmk: false, wazuh: null }
-    backup: vzdump → PBS nightly 21:00; LVM snapshots clean-base … pre-phase3
+    monitored: { checkmk: true, wazuh: "018" }
+    backup: vzdump → Ambry nightly 21:00; LVM snapshots clean-base … pre-phase3
 
   - slug: ct117-collabora
     name: collabora
@@ -327,8 +371,8 @@ hosts:
       - { port: 25,   proto: tcp, service: Postfix (Debian default), bind: localhost, via: none }
     web: https://collabora.home.arpa
     depends_on: [ct103-caddy, vm105-nextcloud, sentrygate]
-    monitored: { checkmk: false, wazuh: null }
-    backup: vzdump → PBS nightly 21:00
+    monitored: { checkmk: true, wazuh: "019" }
+    backup: vzdump → Ambry nightly 21:00
 
   - slug: ct200-vaultwarden
     name: vaultwarden
@@ -348,7 +392,7 @@ hosts:
     web: https://vaultwarden.home.arpa
     depends_on: [ct103-caddy, sentrygate]
     monitored: { checkmk: true, wazuh: "006" }
-    backup: vzdump → PBS nightly 21:00
+    backup: vzdump → Ambry nightly 21:00
 
   # ---------------------------------------------------------------- VMs
   - slug: vm101-samba
@@ -372,7 +416,7 @@ hosts:
     web: null
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "003" }
-    backup: vzdump → PBS nightly 21:00
+    backup: vzdump → Ambry nightly 21:00
 
   - slug: vm105-nextcloud
     name: nextcloud
@@ -395,7 +439,7 @@ hosts:
     web: https://nextcloud.home.arpa
     depends_on: [sentrygate, ct103-caddy, ct117-collabora]
     monitored: { checkmk: true, wazuh: "022" }
-    backup: "vzdump → PBS nightly 21:00 (job all=1; 20 backups on 2026-12-18)"
+    backup: "vzdump → Ambry nightly 21:00 (job all=1; 20 backups on 2026-12-18)"
 
   - slug: vm106-budget
     name: budget
@@ -413,8 +457,8 @@ hosts:
       - { port: 3000, proto: tcp, service: "Sure web (Puma, 2 workers)", bind: all, via: caddy, notes: "Also published on 0.0.0.0 — bypasses Caddy (open follow-up)" }
     web: https://budget.home.arpa
     depends_on: [ct103-caddy, sentrygate]
-    monitored: { checkmk: false, wazuh: "015 (stale, as actualbudget)" }
-    backup: Sure's own scheduled backup to the archive disk (scsi1); vzdump → PBS nightly 21:00
+    monitored: { checkmk: true, wazuh: "020" }
+    backup: Sure's own scheduled backup to the archive disk (scsi1); vzdump → Ambry nightly 21:00
 
   - slug: vm118-couple
     name: couple
@@ -435,7 +479,7 @@ hosts:
     web: https://burrow.<tailnet>.ts.net (tailnet only)
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "023" }
-    backup: vzdump → PBS nightly 21:00 (disk on archive, qcow2); app keeps SQLite snapshots in /var/lib/couple
+    backup: vzdump → Ambry nightly 21:00 (disk on archive, qcow2); app keeps SQLite snapshots in /var/lib/couple
 
   - slug: vm119-flows
     name: flows
@@ -456,26 +500,26 @@ hosts:
     web: https://flows.home.arpa
     depends_on: [sentrygate, ct103-caddy]
     monitored: { checkmk: true, wazuh: "024" }
-    backup: vzdump → PBS covers scsi0 (OS + /opt/akvorado); scsi1 (/var/lib/docker, flow data) excluded with backup=0
+    backup: vzdump → Ambry covers scsi0 (OS + /opt/akvorado); scsi1 (/var/lib/docker, flow data) excluded with backup=0
 
   - slug: vm150-pbs
     name: pbs
     kind: vm
     vmid: 150
     runs_on: thearchivist
-    role: Proxmox Backup Server — datastore store1 on a passed-through 2 TB disk
+    role: Old Proxmox Backup Server, replaced by Ambry; switched off, disk kept
     os: Debian 13 (Proxmox Backup Server)
     ip: 192.168.10.220
     resources: { cores: 2, memory_mb: 4096, disk_gb: 32, data_disk_gb: 1862 }
-    onboot: true
-    status: running
+    onboot: false
+    status: retired
     ports:
       - { port: 22,   proto: tcp, service: sshd,            bind: all, via: direct }
       - { port: 8007, proto: tcp, service: PBS web UI / API, bind: all, via: direct }
       - { port: 6556, proto: tcp, service: Checkmk agent,   bind: all, via: direct }
     web: https://192.168.10.220:8007
     depends_on: [sentrygate]
-    monitored: { checkmk: true, wazuh: null }
+    monitored: { checkmk: false, wazuh: null }
     backup: Excluded from vzdump (it is the backup target)
 
   - slug: vm210-range-gw

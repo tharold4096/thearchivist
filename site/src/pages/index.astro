@@ -23,6 +23,7 @@ const inRange = (s: string) => hostBySlug.get(s)!.networks.includes('range');
 const containers = guests.filter((g) => g.kind === 'lxc' && !inRange(g.slug));
 const vms = guests.filter((g) => g.kind === 'vm' && !inRange(g.slug));
 const rangeGuests = guests.filter((g) => inRange(g.slug));
+const besides = hosts.filter((h) => h.kind === 'physical' && h.slug !== gate.slug && h.slug !== keep.slug);
 const clients = hosts.filter((h) => h.kind === 'client');
 
 const family = networkById.get('family-lan')!;
@@ -45,7 +46,7 @@ const topology = {
     <div>
       <h1>Lab topology</h1>
       <p>
-        Sentry Gate stands between the family network and the lab. Behind it, one R710 runs every service.
+        Sentry Gate stands between the family network and the lab. Behind it, one R710 runs every service, one old laptop holds the backups, and another is being set up to keep watch.
         Tap a host for its addresses and ports.
       </p>
     </div>
@@ -122,6 +123,12 @@ const topology = {
 
       <section class="zone zone-lab" aria-label={lab.name}>
         <a class="zone-label" href="#net-lab-lan" data-net="lab-lan">Lab LAN <span class="num">{lab.cidr}</span></a>
+        {besides.length > 0 && (
+          <div class="besides">
+            <h2 class="rank-label">On their own hardware</h2>
+            <div class="zone-nodes">{besides.map((h) => <MapNode slug={h.slug} />)}</div>
+          </div>
+        )}
         <div class="keep">
           <a class="node keep-head" href={url('hosts/thearchivist')} data-host="thearchivist" data-wide data-status={keep.status} data-status-host="thearchivist">
             <span class="pip"></span>
@@ -164,6 +171,7 @@ const topology = {
           <li><span class="pip" data-status="running"></span>Running</li>
           <li><span class="pip" data-status="stopped"></span>Stopped (started on demand)</li>
           <li><span class="pip" data-status="offline"></span>Offline when last checked</li>
+          <li><span class="pip" data-status="retired"></span>Retired</li>
         </ul>
 
         <h3>Networks</h3>
@@ -238,7 +246,7 @@ const topology = {
     function box(el: HTMLElement): Box {
       const p = plan.getBoundingClientRect();
       const r = el.getBoundingClientRect();
-      const grid = Boolean(el.parentElement?.classList.contains('zone-nodes') && el.closest('.keep'));
+      const grid = Boolean(el.parentElement?.classList.contains('zone-nodes') && el.closest('.keep, .besides'));
       const gap = grid ? parseFloat(getComputedStyle(el.parentElement!).columnGap) || 10 : 10;
       return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height, wide: el.hasAttribute('data-wide'), grid, gap };
     }

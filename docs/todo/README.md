@@ -24,8 +24,8 @@ Suggested order, because the later ones depend on the earlier ones:
 | 7 | [Proxmox root on an SSD in the optical bay](2026-12-18-root-ssd-optical-bay.md) (single drive on onboard SATA, off the PERC; **the only SSD from now on**) | planned | 3 | 3 | 2 | 8 |
 | 8 | [2 TB HDD in bay 0 as a second guest pool](2026-12-25-hdd-guest-pool.md) (**urgent:** local-lvm hit 80.4% and the 12-24 backup failed for 16 guests; drive fitted as `bulk2t-b`, long test passed) | in-progress | 0 | 4 | 1 | — |
 | 9 | [8-port gigabit switch on the lab LAN](2026-12-25-lab-switch.md) (in place since 12-25 ~19:08 at `192.168.10.2`) | in-progress | 0 | 1 | 1 | — |
-| 10 | [Always-on monitoring node on the 512 MB laptop](2026-12-25-always-on-monitor-laptop.md) | planned | 3 | 2 | 2 | 9 |
-| 11 | [Second gaming PC as a backup, transcode and always-on node](2026-12-25-gaming-pc-node.md) (PC pinned; PBS off-box first; boots from the PNY) | blocked | 3 | 3 | 3 | 7, 9, PC finished |
+| 10 | [Always-on monitoring node on the 512 MB laptop](2026-12-25-always-on-monitor-laptop.md) (Vigil: installed and hardened 2026-12-27; checks and alert path left) | in-progress | 1 | 1 | 1 | — |
+| 11 | [Second gaming PC as a transcode and always-on node](2026-12-25-gaming-pc-node.md) (PC pinned; backups went to Ambry instead) | blocked | 2 | 2 | 2 | 7, 9, PC finished |
 | 12 | [Four 2 TB drives as one RAID-5 media pool](2026-12-27-storage-layout.md) (1 TB mirror stays for photos and documents; Ambry needs a bigger disk) | planned | 2 | 3 | 3 | 7, 3 |
 
 Hardware deployment order from 2026-12-25: **8 → 7 → 9 → 10 → 11**. The PNY moves from the Archivist to the PC only after 7 is verified. The second 2 TB drive goes in the Archivist with 12, after 7 (changed 2026-12-27).

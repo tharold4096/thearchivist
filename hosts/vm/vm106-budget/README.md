@@ -28,7 +28,7 @@ open: 3
 | **Boot** | starts with the host |
 | **Status** | running (observed 2026-11-12) |
 | **Monitored by** | Wazuh agent 015 (stale, as actualbudget) |
-| **Backed up by** | Sure's own scheduled backup to the archive disk (scsi1); vzdump → PBS nightly 21:00 |
+| **Backed up by** | Sure's own scheduled backup to the archive disk (scsi1); vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 |
 
 ## Ports
 

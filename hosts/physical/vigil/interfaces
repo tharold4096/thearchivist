@@ -1,0 +1,9 @@
+source /etc/network/interfaces.d/*
+
+auto lo
+iface lo inet loopback
+allow-hotplug eth0
+iface eth0 inet static
+    address 192.168.10.4/24
+    gateway 192.168.10.1
+    post-up cp /etc/resolv.conf.static /etc/resolv.conf
