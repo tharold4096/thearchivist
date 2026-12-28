@@ -1,0 +1,12 @@
+[Unit]
+Description=Check Sentry's filter settings and blocking health
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dnsaudit
+ExecStart=/usr/bin/python3 -s -E -m dnsaudit.cli attest
+# Exit 3 = changes found and reported. A real state, not a failure.
+SuccessExitStatus=3
+TimeoutStartSec=300

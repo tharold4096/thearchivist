@@ -18,7 +18,7 @@ The baseline lives on the Archivist, deliberately not on Sentry, so a change
 on the monitored host cannot rewrite the record of what it used to be.
 """
 from __future__ import annotations
-import base64, json, shlex, subprocess
+import base64, json, re, shlex, subprocess
 from . import config, store
 
 # field path -> policy
@@ -167,8 +167,25 @@ def baseline(con) -> dict:
 
 
 def capture(con, live: dict) -> int:
-    """Record the current state as the reference. Use once, knowingly."""
+    """Record the current state as the reference. Use once, knowingly.
+    Re-approving is allowed; doing it quietly is not: when a baseline
+    already exists, every alert-level difference being accepted is pushed by
+    name (or held for the summary during an announced maintenance pause)."""
     ensure(con)
+    old = baseline(con)
+    if old:
+        accepted = [f for f in compare(old, live) if f["severity"] == "alert"]
+        lines = [plain_finding(f) for f in accepted] or \
+            ["Nothing different from before."]
+        from . import notify, watch
+        if not watch.paused_hold(["Sentry's current settings were approved "
+                                  "as the new normal: " + " ".join(lines)]):
+            notify.send("Someone approved Sentry's current filter settings as "
+                        "the new normal. These changes are now accepted and "
+                        "will not be reported again:\n" +
+                        "\n".join(f"• {l}" for l in lines),
+                        title="Home audit: Sentry changes approved",
+                        priority=4, tags="clipboard")
     n = 0
     for f, v in live.items():
         con.execute(
@@ -179,6 +196,38 @@ def capture(con, live: dict) -> int:
         n += 1
     con.commit()
     return n
+
+
+def accept(con, live: dict, leaf: str, note: str = "") -> list[str]:
+    """Approve only the fields ending in /<leaf> (e.g. allowlists), leaving
+    every other difference reported. Announced like capture()."""
+    ensure(con)
+    old = baseline(con)
+    part = {f: v for f, v in live.items() if f.rsplit("/", 1)[-1] == leaf}
+    if not part:
+        raise ValueError(f"no field named {leaf!r}")
+    accepted = [f for f in compare({f: old[f] for f in part if f in old}, part)
+                if f["severity"] == "alert"]
+    lines = [plain_finding(f) for f in accepted]
+    if lines:
+        from . import notify, watch
+        why = f" ({note})" if note else ""
+        if not watch.paused_hold([f"Approved as the new normal{why}: " +
+                                  " ".join(lines)]):
+            notify.send(f"Someone approved these Sentry changes as the new "
+                        f"normal{why}. They will not be reported again; "
+                        f"everything else is still checked:\n" +
+                        "\n".join(f"• {l}" for l in lines),
+                        title="Home audit: Sentry changes approved",
+                        priority=4, tags="clipboard")
+    for f, v in part.items():
+        con.execute(
+            """INSERT INTO attest_baseline(field, value, captured_at) VALUES(?,?,?)
+               ON CONFLICT(field) DO UPDATE SET value=excluded.value,
+                                                captured_at=excluded.captured_at""",
+            (f, v, store.now()))
+    con.commit()
+    return lines
 
 
 def compare(base: dict, live: dict) -> list[dict]:
@@ -257,6 +306,119 @@ def record(con, findings: list[dict]) -> None:
     con.commit()
 
 
+# ---------------------------------------------------------------- plain words
+# Alerts go to people who are not technical. Say exactly what changed, by
+# name, and what it means.
+
+# Blocklist codes as OPNsense names them (Unbound.xml on Sentry, 2026-12-17).
+LIST_NAMES = {
+    "hgz001": "LIGHT", "hgz002": "NORMAL", "hgz003": "PRO",
+    "hgz004": "Multi PRO - Mini", "hgz005": "PRO++", "hgz006": "PRO++ Mini",
+    "hgz007": "ULTIMATE", "hgz008": "ULTIMATE Mini",
+    "hgz009": "Fake / scam sites", "hgz010": "Pop-up ads",
+    "hgz011": "Threat intelligence", "hgz012": "Threat intelligence (medium)",
+    "hgz013": "Threat intelligence (mini)",
+    "hgz014": "VPN / proxy / secure-lookup bypass sites",
+    "hgz015": "Sites without SafeSearch", "hgz016": "Dynamic DNS",
+    "hgz017": "Badware hosts", "hgz018": "Piracy", "hgz019": "Gambling",
+    "hgz020": "Gambling (medium)", "hgz021": "Gambling (mini)",
+    "hgz022": "Social networks", "oisd0": "OISD ads", "oisd1": "OISD big",
+    "oisd2": "OISD adult content", "ag": "AdGuard", "el": "EasyList",
+    "ep": "EasyPrivacy", "yy": "YoYo",
+}
+LAPTOP_IPS = {"100.113.94.88": "Tobias's laptop", "100.100.148.52": "iPhone 13",
+              "100.78.28.104": "TowerOfPower (desktop)"}
+
+
+def plain_site(entry: str) -> str:
+    """Turn an allowlist regex into words."""
+    e = entry.strip()
+    if e in (".", ".*", "^.*$", ".+", "^.+$", "^.*", ".*$"):
+        return f"EVERY website (the pattern “{e}” matches everything, so the " \
+               f"filter is effectively switched off)"
+    m = re.fullmatch(r"\^?\.\*\\\.([a-z0-9-]+)\$?", e)
+    if m:
+        return f"every website ending in .{m.group(1)} (pattern “{e}”)"
+    m = re.fullmatch(r"\^?\(\.[*+]\\\.\)\?(.+?)\$?", e)
+    if m:
+        return m.group(1).replace("\\.", ".") + " and all its sub-sites"
+    if any(c in e for c in "^$*+?()[]|\\"):
+        return f"sites matching the pattern “{e}”"
+    return e
+
+
+def plain_finding(f: dict) -> str:
+    field = f["field"]
+    leaf = field.rsplit("/", 1)[-1]
+    items = f.get("items") or []
+    if leaf == "allowlists" and items:
+        return ("Websites were added to Sentry's allow list. Sites on that "
+                "list are let through even when a blocklist names them: " +
+                "; ".join(plain_site(i) for i in items) + ".")
+    if leaf in ("blocklists", "wildcards") and items:
+        return ("Sites were taken off Sentry's own block list, so they are "
+                "no longer blocked: " + ", ".join(items) + ".")
+    if leaf == "type" and items:
+        return ("Whole blocklists were switched off on Sentry: " +
+                ", ".join(f"{LIST_NAMES.get(i, i)} ({i})" for i in items) + ".")
+    if leaf == "lists" and items:
+        return ("Downloaded blocklists were removed from Sentry: " +
+                ", ".join(items) + ".")
+    if leaf == "source_nets" and items:
+        return ("Devices were taken out of Sentry's filtering: " +
+                ", ".join(f"{LAPTOP_IPS.get(i, i)} ({i})" for i in items) +
+                ". Those devices are no longer filtered.")
+    if field == "dnsbl/policy_uuids" and items:
+        return "A whole blocking policy was deleted from Sentry."
+    if leaf == "enabled" or field == "general/enabled":
+        return f"Blocking was switched off on Sentry ({field}: {f['detail']})."
+    if field == "advanced/logqueries":
+        return ("Sentry stopped keeping its record of which websites were "
+                "looked up.")
+    return f"A protected Sentry setting changed: {field}: {f['detail']}."
+
+
+HEALTH_PROBE = r"""
+cd /var/log/resolver 2>/dev/null || exit 0
+f=$(ls -t resolver_*.log 2>/dev/null | head -1)
+[ -n "$f" ] || exit 0
+echo "FILE $f"
+grep -o 'blocklist: [^ ]* (block: 0 wildcard: 0)' "$f" | sort -u | sed 's/^/ZERO /'
+grep -E 'dnsbl_module: blocklist loaded|start of service' "$f" | awk '{ print "EVT", $2, $5, ($0 ~ /blocklist loaded/ ? "blocklist" : "start") }'
+"""
+
+
+def health() -> list[tuple[str, str]]:
+    """(key, sentence) for Sentry blocking-health problems in today's log."""
+    # Sentry's root shell is csh, which mangles quoting; send the script
+    # base64-encoded and decode it on the far side, as probe() does.
+    b64 = base64.b64encode(HEALTH_PROBE.encode()).decode()
+    remote = f"echo {b64} | b64decode -r | sh"
+    cmd = ["ssh", *config.SSH_OPTS, "-i", str(config.SENTRY_SSH_KEY),
+           f"{config.SENTRY_USER}@{config.SENTRY_HOST}", remote]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return []
+    out, loaded = [], set()
+    for line in r.stdout.splitlines():
+        if line.startswith("ZERO "):
+            url = line.split()[2]
+            out.append((f"zero:{url}",
+                        f"A blocklist on Sentry loaded 0 sites, so it is not "
+                        f"blocking anything: {url}"))
+        elif line.startswith("EVT "):
+            _, when, pid, what = line.split(" ", 3)
+            if what.startswith("blocklist"):
+                loaded.add(pid)
+            elif pid not in loaded:
+                out.append((f"early:{pid}",
+                            f"Sentry's filter restarted at {when[11:16]} and "
+                            f"began answering before its blocklist had "
+                            f"loaded. For a short time nothing was blocked."))
+    return out
+
+
 def run(con, notify_fn=None) -> dict:
     """Probe, compare, record, and notify on alerts. Returns a summary."""
     ensure(con)
@@ -277,12 +439,23 @@ def run(con, notify_fn=None) -> dict:
     if findings:
         record(con, findings)
     alerts = [f for f in findings if f["severity"] == "alert"]
+    for key, text in health():
+        alerts.append({"field": f"health/{key}", "severity": "alert",
+                       "detail": text, "plain": text})
     fresh = fresh_alerts(con, alerts)
     if fresh and notify_fn:
-        body = "\n".join(f"{f['field']}: {f['detail']}" for f in fresh)
-        notify_fn("CONFIGURATION CHANGE ON SENTRY\n\n" + body,
-                  title="DNS audit: blocking config altered", priority=5,
-                  tags="rotating_light")
+        lines = [f.get("plain") or plain_finding(f) for f in fresh]
+        from . import watch
+        if not watch.paused_hold(lines):
+            body = "\n".join(f"• {l}" for l in lines)
+            title = ("Sentry filter settings changed"
+                     if any(not f["field"].startswith("health/") for f in fresh)
+                     else "Sentry filter problem")
+            notify_fn(body + "\n\nWhy it matters: Sentry is the home filter "
+                      "for the laptop and phone. These changes let blocked "
+                      "sites through.",
+                      title=f"Home audit: {title}", priority=5,
+                      tags="rotating_light")
     if notify_fn:
         # A failed send is queued durably by notify.send, so it still counts
         # as reported. A --quiet run reports nothing and marks nothing.

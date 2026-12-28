@@ -1,0 +1,2 @@
+# /etc/cron.d/ct107-watch -- see /usr/local/sbin/ct107-watch.sh
+* * * * * root /usr/local/sbin/ct107-watch.sh

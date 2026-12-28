@@ -1,0 +1,18 @@
+# Tells the laptop "CT 107 is shutting down on purpose" (nightly power-off),
+# so its silence overnight is not reported as the checker being turned off.
+# Ordered after the network so ExecStop runs while the network is still up.
+[Unit]
+Description=Send a shutdown check-in when CT 107 stops
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/dnsaudit
+ExecStart=/bin/true
+ExecStop=/usr/bin/python3 -s -E -m dnsaudit.watch shutdown
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
