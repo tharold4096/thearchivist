@@ -84,6 +84,7 @@ Raise these before starting. Safety blockers come first.
 - **Jellyfin's root disk.** It holds metadata and the transcode cache. On the HDD, library browsing and the first seconds of a transcode get a little slower, and it frees 11 G. It can move back once the gaming PC takes over transcoding ([gaming PC to-do](2026-12-25-gaming-pc-node.md)).
 - **The 2026-12-20 `preupdate` snapshots on the containers staying on the SSD** (102, 103, 117, 200). They're 5 days old and those updates came back clean. Deleting them frees a little more.
 - **The second 2 TB drive.** See the gaming PC to-do: the PBS datastore disk is SAS, so it can't simply move to a desktop board.
+- **Added 2026-12-27:** [to-do 12](2026-12-27-storage-layout.md) wipes `bulk2t-b` for a RAID-5. Decide whether the containers still move here first.
 
 ## Plan sketch
 

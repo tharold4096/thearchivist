@@ -70,6 +70,7 @@ The rest of this file says `<name>.dedyn.io`. Read it as whatever domain is chos
 - [ ] **The deSEC token is a key to the name.** Turn on 2FA for the deSEC account. Create a token whose policies are default-deny plus **write only `_acme-challenge` / TXT on `<name>.dedyn.io`**. Store it in `/etc/caddy/desec.env` (root:caddy 0640) on CT 103 only, read through `{env.DESEC_TOKEN}`, never in the repo or chat. Add a **CAA** record that allows only `letsencrypt.org`, bound to Caddy's ACME account (`accounturi`).
 - [ ] **Changing the Vaultwarden URL breaks WebAuthn/passkey 2FA.** Security keys are bound to the domain. Before changing `DOMAIN`, every user needs TOTP or a recovery code enrolled. Vaultwarden moves last.
 - [ ] **Stop spreading Caddy's unconstrained root.** It can vouch for any site, not just the lab's. Install it on no more devices. Once nothing uses `home.arpa`, remove it from the laptop, VM 105 and CT 117, and switch those to the public chain.
+  - **Risk accepted 2026-12-19 (Tobias):** four more `home.arpa` sites were added on Caddy for one media container while this to-do is paused. Caddy's root was not installed on any new device for them. Browsers that don't trust it yet see a warning.
 
 ### Hardware
 

@@ -93,6 +93,7 @@ journalctl -t nightly-poweroff -b -1  # last night's wake alarm
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-20 | incident | [Weekly patch run fails on nextcloud-vm with grub-pc half-configured](../../../docs/writeups/incidents/2026-12-20-nextcloud-grub-pc-install-devices.md) | complete |
 | 2026-11-02 | change | [Sure slow pages: 2 Puma workers and 4 cores](../../../docs/writeups/changes/2026-11-02-sure-page-speed.md) | complete |
 | 2026-10-27 | change | [Sure budget VM: close signups, pin image, add guest agent](../../../docs/writeups/changes/2026-10-27-sure-audit-hardening.md) | complete |
 | 2026-10-13 | change | [Nightly poweroff: re-enable](../../../docs/writeups/changes/2026-10-13-nightly-poweroff-reenable.md) | complete |
@@ -118,5 +119,5 @@ journalctl -t nightly-poweroff -b -1  # last night's wake alarm
 ## Known issues / follow-ups
 
 - [ ] `responder-stop-first.service` and the trim-every-CT change (commit 1ed7057) are in the repo but **not deployed**.
-- [ ] `nightly-poweroff.sh` still uses `tomorrow 07:45`; never run it by hand after midnight.
+- [x] `nightly-poweroff.sh` used `tomorrow 07:45`, which set the wake alarm a day late after midnight. Fixed on the host 2026-12-17; the repo copy caught up 2026-12-28.
 - [x] iDRAC (192.168.10.245) did not answer on 443 at the 2026-11-12 check. Cause found 2026-12-25: CT 120 was configured with the same address, so Sentry's ARP entry flipped between the two. CT 120 moved to .221 (the three Caddy routes and two app settings in CT 110 and CT 113 that named the old address were updated with it); .245 now resolves to the iDRAC MAC and 443 answers.

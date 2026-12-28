@@ -76,6 +76,22 @@ With NVMe dropped, this drive carries the root (80–100 G), swap (8 G) and ever
 | 960 GB | about 690 G | Comfortable |
 | 1.92 TB | about 1.5 T | Room for years, and it can take everything back from bulk2t-b |
 
+## Disk layout after the move (decided 2026-12-27)
+
+System disks go on the SSD. Disks that store files stay on `archive`, because it's a RAID-1 mirror and this SSD is a single drive. Everything would fit on the SSD (about 1.1 TB of virtual disks in a pool of about 1.5 TB), but the files would lose the mirror for little speed gain. Sizes were read live on 2026-12-27:
+
+| Disk | Goes on | Why |
+|---|---|---|
+| Every guest disk on `local-lvm` | SSD | Moves with the `pve` VG, including the Nextcloud and Immich databases |
+| VM 118 `scsi0`, 20 G (on `archive`) | SSD | The whole system runs from it |
+| VM 119 `scsi0`, 16 G (on `bulk2t`) | SSD | System disk, small |
+| VM 119 `scsi1`, 100 G flow data | `bulk2t` | Writes constantly and isn't backed up. Move it only if queries feel slow |
+| VM 101 `scsi1`, 400 G family share | `archive` | Irreplaceable files; the gigabit network is the likely limit |
+| VM 105 `scsi1`, 200 G Nextcloud files | `archive` | Irreplaceable files; its database is already on `local-lvm` |
+| VM 106 `scsi1`, 20 G budget backups | `archive` | Keeps the backups off the drive they protect |
+| CT 108 Immich library (bind mount) | `archive` | Irreplaceable; not moving to `bulk2t-b`, which is a single disk |
+| VMs 210 and 211 (range) | `bulk2t` | Rarely used, easy to rebuild |
+
 ## Decisions to make
 
 - ~~Enterprise used or new consumer~~ **Decided 2026-12-25:** used enterprise (Samsung SM863a 1.92 TB: MLC, power-loss protection). With TRIM working, either is fine. Power-loss protection is the tiebreaker, because the PERC has no write-back cache here anyway.
@@ -89,7 +105,8 @@ With NVMe dropped, this drive carries the root (80–100 G), swap (8 G) and ever
 3. Boot from the PNY as usual, check the new disk (Hardware 3).
 4. Partition it, `pvmove`, `vgreduce`, `grub-install`.
 5. Reboot without the PNY. Check that every guest starts and that PBS still sees `sdd`.
-6. Write it up in `docs/writeups/changes/` and update `hosts/physical/thearchivist/hardware.md`.
+6. Once that boot is proven, move VM 118 `scsi0` and VM 119 `scsi0` to `local-lvm` as a separate step (see "Disk layout after the move").
+7. Write it up in `docs/writeups/changes/` and update `hosts/physical/thearchivist/hardware.md`.
 
 ## Done when
 

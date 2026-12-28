@@ -18,7 +18,7 @@ Suggested order, because the later ones depend on the earlier ones:
 |---|---|---|---|---|---|---|
 | 1 | [Trusted certificates on every family device](2026-11-30-trusted-certs-family-devices.md) (decided: deSEC + Let's Encrypt wildcard; paused 2026-11-30, staying on home.arpa with warnings until a free or paid name is chosen) | paused | 0 | 4 | 3 | — |
 | 2 | [Add family users to Vaultwarden](2026-11-30-vaultwarden-family-users.md) | planned | 0 | 3 | 3 | — (phone apps use Tailscale HTTPS instead of 1) |
-| 3 | [Consider retiring the Samba server](2026-11-30-retire-samba.md) | planned (decision) | 1 | 4 | 3 | Nextcloud monitored and backed up |
+| 3 | [Consider retiring the Samba server](2026-11-30-retire-samba.md) (family use ends soon; VM stays with a smaller disk) | planned | 1 | 5 | 3 | Nextcloud monitored and backed up |
 | 4 | [Single sign-on for the family apps](2026-11-30-sso-family-apps.md) | planned | 0 | 4 | 4 | 1, and 2 should be finished first |
 | 6 | [Per-device network traffic history (NetFlow collector)](2026-12-17-network-flow-history.md) (collecting since 2026-12-17; watching Sentry load) | in-progress | 1 | 1 | 1 | — |
 | 7 | [Proxmox root on an SSD in the optical bay](2026-12-18-root-ssd-optical-bay.md) (single drive on onboard SATA, off the PERC; **the only SSD from now on**) | planned | 3 | 3 | 2 | 8 |
@@ -26,8 +26,9 @@ Suggested order, because the later ones depend on the earlier ones:
 | 9 | [8-port gigabit switch on the lab LAN](2026-12-25-lab-switch.md) (in place since 12-25 ~19:08 at `192.168.10.2`) | in-progress | 0 | 1 | 1 | — |
 | 10 | [Always-on monitoring node on the 512 MB laptop](2026-12-25-always-on-monitor-laptop.md) | planned | 3 | 2 | 2 | 9 |
 | 11 | [Second gaming PC as a backup, transcode and always-on node](2026-12-25-gaming-pc-node.md) (PC pinned; PBS off-box first; boots from the PNY) | blocked | 3 | 3 | 3 | 7, 9, PC finished |
+| 12 | [Four 2 TB drives as one RAID-5 media pool](2026-12-27-storage-layout.md) (1 TB mirror stays for photos and documents; Ambry needs a bigger disk) | planned | 2 | 3 | 3 | 7, 3 |
 
-Hardware deployment order from 2026-12-25: **8 → 7 → 9 → 10 → 11**. The PNY moves from the Archivist to the PC only after 7 is verified. The second 2 TB drive waits for 11.
+Hardware deployment order from 2026-12-25: **8 → 7 → 9 → 10 → 11**. The PNY moves from the Archivist to the PC only after 7 is verified. The second 2 TB drive goes in the Archivist with 12, after 7 (changed 2026-12-27).
 
 ## Done
 

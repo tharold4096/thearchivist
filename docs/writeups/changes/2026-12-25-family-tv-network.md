@@ -70,7 +70,7 @@ Two mistakes during setup, both caught before the TV went on:
 
 ```text
 # Sentry, 2026-12-25 ~20:00
-/var/db/dnsmasq.leases:  8c:ea:48:c0:63:a9 192.168.30.188 Samsung
+/var/db/dnsmasq.leases:  <TV MAC> 192.168.30.188 Samsung
 pfctl -t PrivateNets -T show:  10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16
 pfctl -ss (TV states to private addresses):  only 192.168.30.1:53
 pfctl -vsr:  block ... to <PrivateNets>   Packets: 48     (the TV scanning the LAN)

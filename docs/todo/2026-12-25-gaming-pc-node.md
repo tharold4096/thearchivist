@@ -60,6 +60,7 @@ Raise these before starting. Safety blockers come first.
 - [ ] **Plan Jellyfin transcoding.** Either move Jellyfin to the PC with GPU passthrough and the media mounted from `bulk2t` over NFS (but that share goes away when the Archivist powers off), or keep Jellyfin on the Archivist. Decide first.
 
 ## Decisions to make
+- **Changed 2026-12-27:** the second new 2 TB drive now goes in the R710 ([to-do 12](2026-12-27-storage-layout.md)), not this PC, and Ambry has taken over the off-box backups. Review what this PC is still needed for.
 - **A SAS HBA for this PC?** (added 2026-12-25) The new 2 TB drive in bay 0 turned out to be a SAS Seagate ST32000645SS too, so both new drives are probably SAS. A used LSI 9211-8i or 9207-8i in IT mode (about $30–50, plus SFF-8087 → SAS/SATA breakout cables) would let this PC take the SAS drives, including the current PBS disk as it is. Without one, PBS needs a new SATA disk here.
 
 - Which services become always-on here (candidates: Vaultwarden, ntfy, Caddy, the laptop's alert relay), or whether the Archivist simply stops powering off at night once the PC exists.
