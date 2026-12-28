@@ -1,0 +1,22 @@
+[Unit]
+Description=LanguageTool HTTP server (grammar checker for Collabora)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=languagetool
+Group=languagetool
+WorkingDirectory=/opt/languagetool
+ExecStart=/usr/bin/java -Xms256m -Xmx1024m -XX:+UseSerialGC -cp /opt/languagetool/languagetool-server.jar org.languagetool.server.HTTPServer --config /etc/languagetool/server.properties --port 8081 --public --allow-origin ""
+Restart=on-failure
+RestartSec=5
+MemoryMax=1536M
+CPUWeight=50
+Nice=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

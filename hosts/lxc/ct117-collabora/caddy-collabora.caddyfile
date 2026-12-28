@@ -2,7 +2,14 @@
 # Backup: /etc/caddy/Caddyfile.bak-20261130-collabora
 # DNS: Unbound host override on sentrygate  collabora.home.arpa -> 192.168.10.201
 # Upstream is plain HTTP: coolwsd runs ssl.enable=false, ssl.termination=true.
+# 2026-12-03: /languagetool/* added for LanguageTool on CT 117 (spellcheck-golive.sh).
 
 collabora.home.arpa {
-   reverse_proxy 192.168.10.217:9980
+   # LanguageTool on CT 117 (grammar checker for coolwsd); prefix stripped -> /v2/...
+   handle_path /languagetool/* {
+      reverse_proxy 192.168.10.217:8081
+   }
+   handle {
+      reverse_proxy 192.168.10.217:9980
+   }
 }

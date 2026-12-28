@@ -11,6 +11,18 @@
       coolconfig set-admin-password        (admin user: admin)
 -->
 
+<!-- Writing aids (spellcheck-golive.sh, 2026-12-03). Only languages with an installed
+     collaboraoffice-dict-* package; the default list of ten had none installed. -->
+<allowed_languages>en_US en_GB en_CA</allowed_languages>
+<languagetool>
+    <enabled type="bool">true</enabled>
+    <!-- LanguageTool in this CT on :8081. coolwsd ignores http:// URLs, so go through
+         Caddy, which strips the /languagetool prefix. -->
+    <base_url type="string">https://collabora.home.arpa/languagetool/v2</base_url>
+    <ssl_verification type="string">true</ssl_verification>
+    <allow_user_settings type="bool">false</allow_user_settings>
+</languagetool>
+
 <net>
     <!-- coolwsd's default frame-ancestors only names the WOPI host as "host:*" without a
          scheme, which didn't match the page the browser actually embeds the editor in
