@@ -1,11 +1,22 @@
-# Game Vibes: static browser games from /srv/games in this CT.
-# Append to /etc/caddy/Caddyfile on CT 103.
+# Game Vibes: static browser games from /srv/games in this CT, and the shared high-score board.
+# Replaces the games.home.arpa block in /etc/caddy/Caddyfile on CT 103.
 # DNS: Unbound host override on sentrygate  games.home.arpa -> 192.168.10.201
 games.home.arpa {
    tls internal
-   root * /srv/games
    encode gzip
    # Browsers check for a newer copy each time, so an updated game shows up at once.
    header Cache-Control no-cache
-   file_server
+
+   # High scores: one PHP file (games-api/scores.php), with its SQLite in /var/lib/games-scores.
+   # Only this path runs PHP; nothing under /srv/games ever does.
+   handle /api/scores {
+      root * /srv/games-api
+      rewrite * /scores.php
+      php_fastcgi unix//run/php/php8.4-fpm.sock
+   }
+
+   handle {
+      root * /srv/games
+      file_server
+   }
 }

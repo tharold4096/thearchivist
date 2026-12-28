@@ -2,7 +2,7 @@
   {
     "name": "afterburn",
     "title": "Afterburn",
-    "blurb": "Drift, charge and ignite your turbo on three wild circuits",
+    "blurb": "Precision drift racing on five circuits against sharp rivals",
     "icon": true,
     "touch": false,
     "best": "time"
@@ -12,7 +12,55 @@
     "title": "Thunderhead Pinball",
     "blurb": "Drop the targets, ride the ramps, unleash multiball",
     "icon": true,
+    "touch": true,
+    "best": "points"
+  },
+  {
+    "name": "wildburn",
+    "title": "Wildburn",
+    "blurb": "Open-world terrain racing: giant leaps, flips and smash-ups",
+    "icon": true,
     "touch": false,
+    "best": "time"
+  },
+  {
+    "name": "cargo-train",
+    "title": "Cargo Train",
+    "blurb": "Haul chained cargo trains between stations across procedural sectors",
+    "icon": true,
+    "touch": false,
+    "best": "points"
+  },
+  {
+    "name": "stack-attack",
+    "title": "Stack Attack",
+    "blurb": "Stack burgers and sandwiches in order before the clock runs out",
+    "icon": true,
+    "touch": false,
+    "best": "points"
+  },
+  {
+    "name": "skybreaker",
+    "title": "Skybreaker",
+    "blurb": "Arrow-key superhero duels: combo, block every strike on the beat, and smash through the city",
+    "icon": true,
+    "touch": false,
+    "best": "points"
+  },
+  {
+    "name": "neon-swarm",
+    "title": "Neon Swarm",
+    "blurb": "Arcade shooter in a neon grid",
+    "icon": true,
+    "touch": false,
+    "best": "points"
+  },
+  {
+    "name": "beatdrop",
+    "title": "Beatdrop",
+    "blurb": "Arcade rhythm tiles: tap and hold in time with the beat",
+    "icon": true,
+    "touch": true,
     "best": "points"
   }
 ]

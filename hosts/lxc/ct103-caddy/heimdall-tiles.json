@@ -1,0 +1,5 @@
+[
+  {"user": "admin", "title": "Flows", "url": "https://flows.home.arpa", "icon": "svg/akvorado.svg", "colour": "#1d2f3a"},
+  {"user": "admin", "title": "Lab Switch", "url": "http://192.168.10.2", "icon": "png/tp-link.png", "colour": "#1e3336"},
+  {"user": "admin", "title": "Games", "url": "https://games.home.arpa", "icon": "icons/Jmx4KL5A6tXwO8asM5V7kiuQv5IAW00eWO0Bs1I5.svg", "colour": "#07111f"}
+]

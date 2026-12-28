@@ -22,11 +22,53 @@
   #crt::after { content: ""; position: absolute; left: 0; right: 0; height: 22vh; top: -22vh; background: linear-gradient(to bottom, transparent, rgba(255,255,255,.045), transparent); animation: hum 7s linear infinite; }
   @keyframes hum { to { transform: translateY(125vh); } }
   @media (prefers-reduced-motion: reduce) { #crt::after { animation: none; } }
+  /* The high-score board: a plain panel over the canvas, in the theme's colours. */
+  #board { width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); box-sizing: border-box; overflow: auto;
+    padding: 1.1rem 1.25rem 1.25rem; border: 3px solid var(--accent); border-radius: 0; background: var(--background); color: var(--foreground);
+    font: 600 15px/1.45 "JetBrainsMono Nerd Font", ui-monospace, monospace; touch-action: auto; user-select: text; -webkit-user-select: text;
+    box-shadow: 6px 6px 0 rgba(0,0,0,.45); }
+  #board::backdrop { background: rgba(0,0,0,.55); }
+  #board h2 { margin: 0 2rem .15rem 0; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+  #board .kind { margin: 0 0 .8rem; color: var(--muted); font-size: 13px; }
+  #board ol { margin: 0 0 1rem; padding: 0; list-style: none; counter-reset: rank; }
+  #board li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: .5em; padding: .15rem .3rem; counter-increment: rank; }
+  #board li::before { content: counter(rank) "."; color: var(--muted); text-align: right; }
+  #board li:nth-child(1)::before { color: var(--yellow); }
+  #board li.you { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  #board .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #board .score { font-variant-numeric: tabular-nums; }
+  #board .empty, #board .note { color: var(--muted); font-size: 13px; margin: 0 0 1rem; }
+  #board form { border-top: 1px dashed var(--muted); padding-top: .9rem; display: grid; gap: .55rem; }
+  #board label { font-size: 13px; color: var(--muted); }
+  #board .mine { color: var(--foreground); font-size: 15px; }
+  #board .row { display: flex; gap: .5rem; }
+  #board input { flex: 1; min-width: 0; font: inherit; padding: .4rem .55rem; border: 2px solid var(--muted); border-radius: 0; background: transparent; color: var(--foreground); }
+  #board input:focus { outline: none; border-color: var(--accent); }
+  #board button { font: inherit; padding: .4rem .8rem; border: 2px solid var(--accent); border-radius: 0; background: var(--accent); color: var(--background); cursor: pointer; }
+  #board button:disabled { opacity: .5; cursor: default; }
+  #board button.close { position: absolute; top: .6rem; right: .6rem; padding: 0 .45rem; background: transparent; color: var(--foreground); border-color: var(--muted); }
+  #board .status { min-height: 1.3em; margin: 0; font-size: 13px; }
+  #board .status.bad { color: var(--red); }
+  #board .status.good { color: var(--green); }
 </style>
 </head>
 <body>
 <canvas id="screen"></canvas>
 <div id="crt"></div>
+<dialog id="board" aria-labelledby="board-title">
+  <button class="close" type="button" aria-label="Close">×</button>
+  <h2 id="board-title"></h2>
+  <p class="kind"></p>
+  <ol></ol>
+  <p class="empty" hidden>No scores yet. Be the first!</p>
+  <form hidden>
+    <label>Your best on this device: <span class="mine"></span></label>
+    <label for="board-name">Save it to the server under a name everyone can see:</label>
+    <div class="row"><input id="board-name" name="name" maxlength="12" autocomplete="nickname" spellcheck="false" required placeholder="Your name"><button type="submit">Save</button></div>
+    <p class="status" role="status"></p>
+  </form>
+  <p class="note" hidden></p>
+</dialog>
 <nav aria-label="Games"><ul id="list"></ul></nav>
 <noscript><p style="color:#c9e4ef">Game Vibes needs JavaScript.</p></noscript>
 <script type="module">
@@ -178,10 +220,12 @@ function tiny(text, x, y, color) {
 // A row is words and [keycaps]; [words, true] is something to pick in a menu instead.
 const DECK = TOUCH ? [
   { hue: P.cyan, rows: [[['SWIPE'], 'MOVE'], [['TAP'], 'PLAY']] },
+  { hue: P.green, rows: [[['SCORES']], ['TAP TO SEE']] },
   { hue: P.magenta, rows: [[['THEME']], ['TAP TO CHANGE']] },
 ] : [
   { hue: P.cyan, rows: [[['←'], ['→'], 'MOVE'], [['ENTER'], 'PLAY']] },
   { hue: P.yellow, rows: [[['Q'], 'IN A PAUSED GAME'], [['ESC'], 'ON A TITLE SCREEN']], then: ['BACK', 'HERE'] },
+  { hue: P.green, rows: [[['S'], 'HIGH SCORES'], ['SAVE YOURS']] },
   { hue: P.magenta, rows: [[['T'], 'THEME'], [['F11'], 'FULL SCREEN']] },
 ];
 const PLATE = LIGHT ? mix(P.background, P.foreground, 0.14) : shade(P.background, 0.5);
@@ -203,7 +247,7 @@ const held = new Map();   // keycap → when it comes back up
 addEventListener('keyup', event => held.set(capOf(event), performance.now() + 140));
 addEventListener('blur', () => held.clear());
 addEventListener('pageshow', () => held.clear());
-let themeSpot = null;   // where the theme key was drawn, to click or tap
+let themeSpot = null, scoresSpot = null;   // where the theme and scores keys were drawn, to click or tap
 
 function drawDeck(now, t) {
   const top = Math.floor(H) - deck.height;
@@ -221,6 +265,7 @@ function drawDeck(now, t) {
         for (const item of row) {
           const w = itemWidth(item);
           if (item[0] === 'T' || item[0] === 'THEME') themeSpot = { x: left - 4, y: first - 4, w: TOUCH ? part.w + 8 : 44, h: TOUCH ? 25 : 13 };
+          if (item[0] === 'S' || item[0] === 'SCORES') scoresSpot = { x: left - 4, y: first - 4, w: part.w + 8, h: 25 };
           if (typeof item === 'string') tiny(item, x, y + 1, LIGHT ? INK : mix(INK, PLATE, 0.12));
           else if (item[1]) {   // a menu entry: framed like the game that's up
             c.fillStyle = REDUCED ? part.hue : wheel(t * 26); c.fillRect(x, y - 1, w, 9);
@@ -282,20 +327,77 @@ const balls = HUES.map(hue => {
   return ball;
 });
 const stars = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), depth: Math.random() }));
-const SCROLL = `      WELCOME TO THE ARCHIVIST'S ARCADE ... ${N} GAME${N === 1 ? '' : 'S'} ON THE SERVER ... ${TOUCH ? 'SWIPE TO ONE AND TAP IT' : 'PICK ONE AND PRESS ENTER'} ... YOUR BEST SCORES STAY ON THIS DEVICE ... BUILT ON OMARCHY GAME VIBES ...      `;
+const SCROLL = `      WELCOME TO THE ARCHIVIST'S ARCADE ... ${N} GAME${N === 1 ? '' : 'S'} ON THE SERVER ... ${TOUCH ? 'SWIPE TO ONE AND TAP IT' : 'PICK ONE AND PRESS ENTER'} ... YOUR BEST SCORES STAY ON THIS DEVICE UNTIL YOU CHOOSE TO SHARE THEM ... ${TOUCH ? 'TAP SCORES' : 'PRESS S'} FOR THE HIGH SCORE BOARD ... BUILT ON OMARCHY GAME VIBES ...      `;
 
 // This browser's record in each game, read again on the way back from one.
+const formatScore = (kind, v) => kind === 'time' ? `${Math.floor(v / 60)}:${(Math.floor(v % 60 * 100) / 100).toFixed(2).padStart(5, '0')}` : Math.floor(v).toLocaleString('en-US');
+const myBest = game => { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${game.name}:best`)); return game.best && typeof v === 'number' && v > 0 ? v : null; } catch { return null; } };
 let bests = [];
 function readBests() {
-  bests = GAMES.map(game => {
-    try {
-      const best = JSON.parse(localStorage.getItem(`omarchy-game:${game.name}:best`));
-      if (!game.best || typeof best !== 'number') return '';
-      return 'BEST ' + (game.best === 'time' ? `${Math.floor(best / 60)}:${(Math.floor(best % 60 * 100) / 100).toFixed(2).padStart(5, '0')}` : Math.floor(best).toLocaleString('en-US'));
-    } catch { return ''; }
-  });
+  bests = GAMES.map(game => { const v = myBest(game); return v === null ? '' : 'BEST ' + formatScore(game.best, v); });
 }
 addEventListener('pageshow', readBests); readBests();
+
+// The shared board on the server (api/scores): everyone's top ten per game. Saving is opt-in, from the board.
+let board = {};   // game name → { kind, top: [{ name, score, at }] }
+async function readBoard() {
+  try {
+    const answer = await fetch('api/scores', { cache: 'no-store' });
+    if (answer.ok) board = (await answer.json()).games ?? {};
+  } catch { /* the menu works without it */ }
+  if (dialog.open) fillBoard();
+}
+const leaderOf = game => { const first = board[game.name]?.top?.[0]; return first ? `TOP ${first.name.toUpperCase()} ${formatScore(game.best, first.score)}` : ''; };
+addEventListener('pageshow', readBoard);
+
+const dialog = document.getElementById('board'), form = dialog.querySelector('form'), nameBox = dialog.querySelector('input');
+const status = dialog.querySelector('.status');
+let myName = ''; try { myName = localStorage.getItem('vibes-name') ?? ''; } catch {}
+function fillBoard(highlight) {
+  const game = GAMES[selected]; if (!game) return;
+  dialog.querySelector('h2').textContent = game.title;
+  const kind = game.best, top = board[game.name]?.top ?? [], list = dialog.querySelector('ol'), note = dialog.querySelector('.note');
+  dialog.querySelector('.kind').textContent = kind === 'time' ? 'Fastest times' : kind === 'points' ? 'Highest scores' : '';
+  list.replaceChildren(...top.map(row => {
+    const item = document.createElement('li'), who = document.createElement('span'), score = document.createElement('span');
+    who.className = 'who'; who.textContent = row.name; score.className = 'score'; score.textContent = formatScore(kind, row.score);
+    item.title = new Date(row.at * 1000).toLocaleDateString();
+    if (highlight && row.name.toLowerCase() === highlight.toLowerCase()) item.className = 'you';
+    item.append(who, score); return item;
+  }));
+  dialog.querySelector('.empty').hidden = !kind || top.length > 0;
+  const mine = myBest(game);
+  form.hidden = !kind || mine === null;
+  if (mine !== null) dialog.querySelector('.mine').textContent = formatScore(kind, mine);
+  note.hidden = !form.hidden;
+  note.textContent = !kind ? 'This game doesn’t keep high scores.' : 'Play it to set a best on this device, then come back here to share it.';
+}
+function openBoard() {
+  if (!N || dialog.open) return;
+  status.textContent = ''; status.className = 'status'; nameBox.value = myName;
+  fillBoard(); dialog.showModal(); readBoard();
+  if (!form.hidden && !TOUCH) nameBox.focus(); else dialog.querySelector('.close').focus();
+}
+dialog.querySelector('.close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });   // a click on the backdrop
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const game = GAMES[selected], score = myBest(game), name = nameBox.value.trim().replace(/\s+/g, ' '), button = form.querySelector('button');
+  if (!name || score === null) return;
+  button.disabled = true; status.className = 'status'; status.textContent = 'Saving…';
+  try {
+    const answer = await fetch('api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: game.name, name, score }) });
+    const reply = await answer.json().catch(() => ({}));
+    if (!answer.ok) throw new Error(reply.error || `the server said ${answer.status}`);
+    myName = name; try { localStorage.setItem('vibes-name', name); } catch {}
+    board[game.name] = { kind: game.best, top: reply.top };
+    fillBoard(name);
+    status.className = 'status good';
+    status.textContent = reply.saved ? `Saved! You're #${reply.rank}.` : `${name} already has a better one: ${formatScore(game.best, reply.best)} (#${reply.rank}).`;
+  } catch (error) {
+    status.className = 'status bad'; status.textContent = `Not saved: ${error.message}`;
+  } finally { button.disabled = false; }
+});
 
 // Words broken into lines no wider than the screen.
 function wrap(text, size) {
@@ -322,20 +424,22 @@ GAMES.forEach((game, i) => {
   item.append(link); document.getElementById('list').append(item);
 });
 addEventListener('keydown', event => {
-  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.ctrlKey || event.altKey || event.metaKey || dialog.open) return;
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
   if (step) { event.preventDefault(); select(selected + step); }
   else if (event.key.toLowerCase() === 't' && !event.repeat) nextTheme();
+  else if (event.key.toLowerCase() === 's' && !event.repeat) { event.preventDefault(); openBoard(); }
   else if (event.key === 'Home') select(0);
   else if (event.key === 'End') select(N - 1);
   else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); play(GAMES[selected]); }
   held.set(capOf(event), Infinity);
 });
 const hit = event => hits.find(h => Math.abs(event.clientX / SC - h.x) < h.half && Math.abs(event.clientY / SC - h.y) < h.half);
-const onTheme = event => themeSpot && event.clientX / SC >= themeSpot.x && event.clientX / SC < themeSpot.x + themeSpot.w && event.clientY / SC >= themeSpot.y && event.clientY / SC < themeSpot.y + themeSpot.h;
-addEventListener('mousemove', event => { canvas.style.cursor = hit(event) || onTheme(event) ? 'pointer' : 'default'; });
+const inSpot = (spot, event) => spot && event.clientX / SC >= spot.x && event.clientX / SC < spot.x + spot.w && event.clientY / SC >= spot.y && event.clientY / SC < spot.y + spot.h;
+const onTheme = event => inSpot(themeSpot, event), onScores = event => inSpot(scoresSpot, event);
+addEventListener('mousemove', event => { canvas.style.cursor = hit(event) || onTheme(event) || onScores(event) ? 'pointer' : 'default'; });
 let from = null, swiped = false;
-addEventListener('pointerdown', event => { swiped = false; from = event.pointerType === 'mouse' || !event.isPrimary ? null : event; });
+addEventListener('pointerdown', event => { swiped = false; from = event.pointerType === 'mouse' || !event.isPrimary || dialog.open ? null : event; });
 addEventListener('pointerup', event => {
   if (!from || !event.isPrimary) return;
   const dx = event.clientX - from.clientX; from = null;
@@ -344,6 +448,7 @@ addEventListener('pointerup', event => {
 canvas.addEventListener('click', event => {
   if (swiped) { swiped = false; return; }
   if (onTheme(event)) return nextTheme();
+  if (onScores(event)) return openBoard();
   const h = hit(event); if (h) h.i === selected ? play(GAMES[selected]) : select(h.i);
 });
 let wheeled = 0;
@@ -448,10 +553,15 @@ function frame(now) {
     const game = GAMES[selected], drop = Math.round(kick * 10), ty = cy + 51;
     write(game.title.toUpperCase(), Math.min(game.title.length > 16 ? 16 : 22, Math.floor((W - 8) / game.title.length / 0.62)), INK, cx, ty - drop, LIGHT ? mix(hue, P.background, 0.3) : shade(hue, 0.35));
     const blurb = TOUCH && !game.touch ? 'Needs a keyboard: play it on a computer' : game.blurb;
+    let below = ty + 27;
     if (blurb) {   // smaller when it would run into the floor
       const size = ty + 27 + wrap(blurb, 13).length * 16 > horizon ? 10 : 13;
-      wrap(blurb, size).forEach((line, n) => write(line, size, SOFT, cx, ty + 27 + n * (size + 3), null, 700));
+      wrap(blurb, size).forEach((line, n) => write(line, size, SOFT, cx, below = ty + 27 + n * (size + 3), null, 700));
+      below += size + 6;
     }
+    // The server's record holder, under the blurb when there's room above the floor.
+    const leader = leaderOf(game);
+    if (leader && below + 16 < horizon) write(leader, 13, LIGHT ? shade(hue, 0.4) : tint(hue, 0.35), cx, below, DARK, 700);
     if (bests[selected]) write(bests[selected], 13, INK, 8 + glyphs(bests[selected], 13, INK, 700).width / 2, W < 300 ? 56 : 7, DARK, 700);
     const pulse = Math.round(Math.sin(t * 6) * 2);
     c.fillStyle = INK;
@@ -474,6 +584,7 @@ function frame(now) {
   if (kick > 0.02 && !REDUCED) { c.globalAlpha = kick * 0.25; c.fillStyle = INK; c.fillRect(0, 0, canvas.width, canvas.height); c.globalAlpha = 1; }
 }
 requestAnimationFrame(frame);
+readBoard();
 </script>
 </body>
 </html>
