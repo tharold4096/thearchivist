@@ -1,5 +1,8 @@
 # ntfy users/ACL relevant to CheckMK (CT 102)
 
+> Replaced 2026-12-28 by the ntfy on [Vigil](../../physical/vigil/README.md), which has a new topic and new
+> tokens for `checkmk`, `homelab`, `responder`, `watchdog` and `gatus` (all write-only). The reasons below still apply.
+
 Topic names are **unguessable and kept off git** (`<SET-ON-HOST>`). ntfy's iOS
 relay wakes phones on `sha256(base-url/topic)` at ntfy.sh. With a common pair
 like `http://ntfy.home.arpa` + `homelab-alerts`, strangers' servers wake our

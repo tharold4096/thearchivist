@@ -45,7 +45,7 @@ open: 3
 | `jellyfin.home.arpa` | `192.168.10.207:8096` |  |
 | `budget.home.arpa` | `192.168.10.206:3000` |  |
 | `vaultwarden.home.arpa` | `192.168.10.205:8000` |  |
-| `ntfy.home.arpa` | `192.168.10.203:80` | plain HTTP |
+| `ntfy.home.arpa` | `192.168.10.203:80` | plain HTTP; unused, the name points at Vigil since 2026-12-28 |
 | `wazuh.home.arpa` | `192.168.10.204:443` |  |
 | `immich.home.arpa` | `192.168.10.208:2283` |  |
 | `checkmk.home.arpa` | `192.168.10.215:80` |  |

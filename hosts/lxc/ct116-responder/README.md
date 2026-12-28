@@ -38,7 +38,7 @@ open: 2
 
 ## Depends on / needed by
 
-- **Needs:** [ct115-checkmk](../ct115-checkmk/README.md), [ct102-ntfy](../ct102-ntfy/README.md), [sentrygate](../../physical/sentrygate/README.md)
+- **Needs:** [ct115-checkmk](../ct115-checkmk/README.md), [vigil](../../physical/vigil/README.md) (ntfy), [sentrygate](../../physical/sentrygate/README.md)
 - **Needed by:** nothing recorded
 
 ## Configuration in this repo

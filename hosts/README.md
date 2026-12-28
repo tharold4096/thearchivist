@@ -30,14 +30,14 @@ hosts/
 | [sentrygate](physical/sentrygate/README.md) | — | 192.168.10.1/24 | 53, 67, 80, 123, 161, 443, 3493, 41641 | 🟢 running | Inline firewall, router, DNS filter and Tailscale subnet router for the lab LAN | 2 |
 | [thearchivist](physical/thearchivist/README.md) | — | 192.168.10.202/24 | 111, 3128, 8006 | 🟢 running | Proxmox VE hypervisor running every lab service | 1 |
 | [ambry](physical/ambry/README.md) | — | 192.168.10.3/24 | 111, 8007 | 🟢 running | Proxmox Backup Server on its own hardware; every nightly backup lands here | 4 |
-| [vigil](physical/vigil/README.md) | — | 192.168.10.4/24 | — | 🟢 running | Small always-on laptop that will watch the lab while the Archivist is off or broken | 4 |
+| [vigil](physical/vigil/README.md) | — | 192.168.10.4/24 | — | 🟢 running | Always-on watcher: phone alerts (ntfy) and the checks that notice when the Archivist is down (Gatus) | 4 |
 
 ## LXC containers
 
 | Host | ID | Address | Ports | Status | Role | Open |
 |---|---|---|---|---|---|---|
 | [ct100-jellyfin](lxc/ct100-jellyfin/README.md) | 100 | 192.168.10.207 | 8096 | 🟢 running | Media server (movies and TV) for the family |  |
-| [ct102-ntfy](lxc/ct102-ntfy/README.md) | 102 | 192.168.10.203 | 80 | 🟢 running | Push-notification server; every alert in the lab ends here |  |
+| [ct102-ntfy](lxc/ct102-ntfy/README.md) | 102 | 192.168.10.203 | 80 | 🟢 running | Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04 |  |
 | [ct103-caddy](lxc/ct103-caddy/README.md) | 103 | 192.168.10.201 | 80, 443 | 🟢 running | Reverse proxy with an internal CA for every *.home.arpa name | 3 |
 | [ct104-wazuh](lxc/ct104-wazuh/README.md) | 104 | 192.168.10.204 | 443, 1514, 1515, 55000 | 🟢 running | SIEM — Wazuh manager, indexer and dashboard | 1 |
 | [ct105-nuclei-scanner](lxc/ct105-nuclei-scanner/README.md) | 105 | dhcp | — | ⚪ retired | Vulnerability scanner (Nuclei), run on demand |  |

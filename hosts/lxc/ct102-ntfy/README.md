@@ -1,30 +1,30 @@
 ---
-title: "ct102-ntfy — Push-notification server"
+title: "ct102-ntfy — Old push-notification server"
 date: 2026-09-15
 type: host
 status: running
 hosts: [ct102-ntfy]
 tags: [lxc]
-summary: "Push-notification server; every alert in the lab ends here"
+summary: "Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04"
 verified: 2026-11-12
 open: 0
 ---
 
 # ct102-ntfy
 
-> Push-notification server; every alert in the lab ends here.
+> Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04.
 
 ## At a glance
 
 | | |
 |---|---|
-| **Role** | Push-notification server; every alert in the lab ends here |
+| **Role** | Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04 |
 | **Kind** | LXC container (CT 102) |
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) |
 | **OS** | Debian 13 |
 | **Address** | 192.168.10.203 |
 | **Resources** | 1 core · 512 MiB RAM · 2 GB root |
-| **Web UI** | <http://ntfy.home.arpa> |
+| **Web UI** | None in use; `ntfy.home.arpa` points at [Vigil](../../physical/vigil/README.md) |
 | **Boot** | starts with the host |
 | **Status** | running (observed 2026-11-12) |
 | **Monitored by** | Checkmk, Wazuh agent 004 |
@@ -41,7 +41,7 @@ open: 0
 ## Depends on / needed by
 
 - **Needs:** [sentrygate](../../physical/sentrygate/README.md)
-- **Needed by:** [ct107-dns-audit](../ct107-dns-audit/README.md), [ct115-checkmk](../ct115-checkmk/README.md), [ct116-responder](../ct116-responder/README.md)
+- **Needed by:** nothing since 2026-12-28
 
 ## Configuration in this repo
 
@@ -63,6 +63,7 @@ pct snapshot 102 pre-change-$(date +%F)   # before you edit anything
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-28 | build | [Vigil starts watching: ntfy and Gatus off the server](../../../docs/writeups/builds/2026-12-28-ntfy-and-gatus-on-vigil.md) | in-progress |
 | 2026-10-13 | build | [Responder: build, deploy and first live remediation](../../../docs/writeups/builds/2026-10-13-responder-build-and-live-run.md) | complete |
 | 2026-10-13 | build | [Responder phase 2: iOS ntfy approval-button spike](../../../docs/writeups/builds/2026-10-13-responder-phase2-ios-approval-spike.md) | complete |
 | 2026-10-13 | change | [ntfy: every publisher onto the alerts topic](../../../docs/writeups/changes/2026-10-13-ntfy-topic-consolidation.md) | complete |

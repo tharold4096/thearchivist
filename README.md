@@ -24,7 +24,7 @@ It was built under real constraints: a housing policy that bans network equipmen
 | **Hypervisor** | Proxmox VE 9.3 on a Dell PowerEdge R710 (24 threads, 94 GiB RAM), powered off overnight and woken by RTC alarm |
 | **Detection and monitoring** | Wazuh SIEM, Checkmk across 23 hosts and about 620 services, push alerts through self-hosted ntfy |
 | **Automation** | Weekly patch runner with snapshot and hold gates, nightly backups to a separate Proxmox Backup Server, an LLM alert responder gated by phone approval |
-| **Record** | 74 writeups, 185 incident records published by the responder, 189 open follow-ups tracked |
+| **Record** | 75 writeups, 185 incident records published by the responder, 191 open follow-ups tracked |
 
 ## Highlights
 
@@ -72,7 +72,7 @@ Family devices connect to the home router directly. They never route through Sen
 | Automated response | [`ct116-responder`](hosts/lxc/ct116-responder/) |
 | Family services: media, photos, files, passwords, budget | [`ct100-jellyfin`](hosts/lxc/ct100-jellyfin/), [`ct108-immich`](hosts/lxc/ct108-immich/), [`vm101-samba`](hosts/vm/vm101-samba/), [`ct200-vaultwarden`](hosts/lxc/ct200-vaultwarden/), [`vm106-budget`](hosts/vm/vm106-budget/) |
 | Backups | [`ambry`](hosts/physical/ambry/) (its own hardware) |
-| Always-on watcher (in progress) | [`vigil`](hosts/physical/vigil/) |
+| Always-on watcher: phone alerts and Gatus checks | [`vigil`](hosts/physical/vigil/) |
 | Attack range and scanning | [`vm210-range-gw`](hosts/vm/vm210-range-gw/), [`vm211-target-juice`](hosts/vm/vm211-target-juice/), [`ct105-nuclei-scanner`](hosts/lxc/ct105-nuclei-scanner/) |
 | Clients | [`omarchy`](hosts/clients/omarchy/) (admin laptop), [`towerofpower`](hosts/clients/towerofpower/) (dorm desktop: AD lab, Kali and Parrot VMs) |
 
@@ -128,7 +128,7 @@ Secrets never live here. Credentials and ntfy topic names are `<SET-ON-HOST>` pl
 
 ## Still open
 
-The lab is not finished and the docs say so. All 189 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
+The lab is not finished and the docs say so. All 191 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
 
 - The responder re-diagnoses a flapping alert every time; flap suppression is proposed but not built.
 - A broad Tailscale pass rule on the firewall shadows the narrower per-device rules.

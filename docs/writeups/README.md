@@ -11,13 +11,14 @@ One document per piece of work, newest first. Each file starts with front matter
 | [`../build/`](../build/) | The July 2026 build series |
 | [`../overview/`](../overview/) | Architecture and background |
 
-**33 documents have open follow-ups (75 items).**
+**34 documents have open follow-ups (78 items).**
 
 | Date | Type | Writeup | Status | Open |
 |---|---|---|---|---|
+| 2026-12-28 | build | [Vigil starts watching: ntfy and Gatus off the server](builds/2026-12-28-ntfy-and-gatus-on-vigil.md) — Moved phone alerts from a container on the server to the always-on laptop, and added 14 Gatus checks there, so the lab can report the server being down. Still to test with the server actually off. | in-progress | 4 |
 | 2026-12-28 | change | [Move every backup to Ambry and retire the old backup VM](changes/2026-12-28-backups-to-ambry.md) — Copied all 268 existing backups to Ambry, pointed both nightly jobs at it, and proved it with restores compared against the live data. VM 150, the backup server inside the machine it was protecting, is off. | complete | 4 |
 | 2026-12-27 | change | [Quiet Checkmk's false alarms and let the responder see inside every guest](changes/2026-12-27-checkmk-noise-and-responder-reach.md) — 161 of the responder's 245 jobs since October were noise (boot-time host-downs, NTP, CPU spikes). Checkmk now holds pages during boot, needs three bad checks in a row and averages CPU over 30 minutes. The responder waits for blips to clear, stops repeating itself, and can read every guest. | complete | 1 |
-| 2026-12-27 | build | [Vigil: a hardened always-on node from a 512 MB laptop](builds/2026-12-27-vigil-always-on-node.md) — Turned an old 512 MB Acer laptop into a headless Debian 13 node that stays up when the server doesn't. The base is hardened and monitored; the checks and the alert path come next. | in-progress | 4 |
+| 2026-12-27 | build | [Vigil: a hardened always-on node from a 512 MB laptop](builds/2026-12-27-vigil-always-on-node.md) — Turned an old 512 MB Acer laptop into a headless Debian 13 node that stays up when the server doesn't. The base is hardened and monitored; the checks and the alert path come next. | in-progress | 3 |
 | 2026-12-26 | build | [Ambry: a backup server from a spare laptop](builds/2026-12-26-ambry-backup-server.md) — Installed Proxmox Backup Server on a spare HP laptop so the lab's backups no longer live inside the server they protect. Tested its drive, stopped it wearing itself out, and put it on the UPS. | complete | 2 |
 | 2026-12-25 | change | [Give the family TV its own internet-only network on Sentry igb2](changes/2026-12-25-family-tv-network.md) — Assigned spare port igb2 as FamilyTV (192.168.30.1/24) with DHCP and five rules (DNS and NTP to Sentry, block Sentry itself and every private range, then internet). The TV gets the family DNS blocklist and can't reach the lab, family LAN, range or tailnet. | complete | 0 |
 | 2026-12-20 | incident | [Weekly patch run fails on nextcloud-vm with grub-pc half-configured](incidents/2026-12-20-nextcloud-grub-pc-install-devices.md) — The 2026-12-20 patch run failed on VM 105 because the grub-pc upgrade stopped at "You must correct your GRUB install devices": its debconf install_devices answer was empty. Set it to the scsi0 by-id path after a snapshot, and dpkg finished with grub-install success for /dev/sda. | complete | 2 |

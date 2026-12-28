@@ -139,17 +139,19 @@ hosts:
     name: Vigil
     kind: physical
     group: physical
-    role: Small always-on laptop that will watch the lab while the Archivist is off or broken
+    role: "Always-on watcher: phone alerts (ntfy) and the checks that notice when the Archivist is down (Gatus)"
     hardware: Acer Aspire 3690 laptop, Celeron M 520 (1 core), 512 MB RAM, 80 GB Toshiba MK8034GSX
     os: Debian 13.8
     status: running
-    notes: "Built 2026-12-27. Base system and hardening done; the checks and alert path are not installed yet. Runs on its own battery in an outage."
+    notes: "Built 2026-12-27. ntfy and Gatus since 2026-12-28. Runs on its own battery in an outage."
     interfaces:
       - { name: eth0, role: LAN, ip: 192.168.10.4/24, network: lab-lan }
     ports:
       - { port: 22,   proto: tcp, service: "sshd (keys only, no root)", bind: all, via: direct, notes: "nftables: lab LAN only" }
+      - { port: 80,   proto: tcp, service: ntfy, bind: all, via: direct, notes: "nftables: lab LAN only" }
+      - { port: 8080, proto: tcp, service: Gatus status page, bind: all, via: direct, notes: "nftables: lab LAN only" }
       - { port: 6556, proto: tcp, service: Checkmk agent,  bind: all, via: direct, notes: "nftables: from Checkmk 192.168.10.215 only" }
-    web: null
+    web: http://192.168.10.4:8080
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "025" }
     backup: None; its configs are in this repo
@@ -181,7 +183,7 @@ hosts:
     kind: lxc
     vmid: 102
     runs_on: thearchivist
-    role: Push-notification server; every alert in the lab ends here
+    role: Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04
     os: Debian 13
     ip: 192.168.10.203
     resources: { cores: 1, memory_mb: 512, disk_gb: 2 }
@@ -191,7 +193,7 @@ hosts:
       - { port: 22,   proto: tcp, service: sshd,          bind: all, via: direct }
       - { port: 80,   proto: tcp, service: ntfy,          bind: all, via: caddy }
       - { port: 6556, proto: tcp, service: Checkmk agent, bind: all, via: direct }
-    web: http://ntfy.home.arpa
+    web: null
     depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "004" }
     backup: vzdump → Ambry nightly 21:00
@@ -216,7 +218,7 @@ hosts:
       - { name: jellyfin.home.arpa,    upstream: "192.168.10.207:8096" }
       - { name: budget.home.arpa,      upstream: "192.168.10.206:3000" }
       - { name: vaultwarden.home.arpa, upstream: "192.168.10.205:8000" }
-      - { name: ntfy.home.arpa,        upstream: "192.168.10.203:80", notes: plain HTTP }
+      - { name: ntfy.home.arpa,        upstream: "192.168.10.203:80", notes: "plain HTTP; unused, the name points at Vigil since 2026-12-28" }
       - { name: wazuh.home.arpa,       upstream: "192.168.10.204:443" }
       - { name: immich.home.arpa,      upstream: "192.168.10.208:2283" }
       - { name: checkmk.home.arpa,     upstream: "192.168.10.215:80" }
@@ -286,7 +288,7 @@ hosts:
       - { port: 22,   proto: tcp, service: sshd,          bind: all, via: direct }
       - { port: 6556, proto: tcp, service: Checkmk agent, bind: all, via: direct }
     web: null
-    depends_on: [sentrygate, ct102-ntfy]
+    depends_on: [sentrygate]
     monitored: { checkmk: true, wazuh: "007" }
     backup: vzdump → Ambry nightly 21:00
 
@@ -330,7 +332,7 @@ hosts:
       - { port: 111,  proto: tcp, service: rpcbind,           bind: all, via: direct }
       - { port: 6556, proto: tcp, service: Checkmk agent,     bind: all, via: direct }
     web: https://checkmk.home.arpa
-    depends_on: [sentrygate, ct102-ntfy]
+    depends_on: [sentrygate, vigil]
     monitored: { checkmk: true, wazuh: "017" }
     backup: vzdump → Ambry nightly 21:00
 
@@ -349,7 +351,7 @@ hosts:
       - { port: 22,   proto: tcp, service: sshd,                  bind: all,            via: direct }
       - { port: 8787, proto: tcp, service: Responder approval API, bind: 192.168.10.216, via: tailscale }
     web: null
-    depends_on: [ct115-checkmk, ct102-ntfy, sentrygate]
+    depends_on: [ct115-checkmk, vigil, sentrygate]
     monitored: { checkmk: true, wazuh: "018" }
     backup: vzdump → Ambry nightly 21:00; LVM snapshots clean-base … pre-phase3
 

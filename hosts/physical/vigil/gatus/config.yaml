@@ -1,0 +1,154 @@
+# Gatus on Vigil. Deployed to /etc/gatus/config.yaml.
+# NTFY_TOPIC and NTFY_TOKEN come from /etc/gatus/gatus.env (root, 600).
+#
+# Alerts go to the ntfy on this same machine by loopback, so neither DNS nor
+# the Archivist is needed to raise one. The phone still needs Sentry and the
+# internet to receive it.
+web:
+  address: 0.0.0.0
+  port: 8080
+
+storage:
+  type: sqlite
+  path: /var/lib/gatus/gatus.db
+
+ui:
+  title: Vigil
+  header: Vigil
+
+alerting:
+  ntfy:
+    url: http://127.0.0.1
+    topic: ${NTFY_TOPIC}
+    token: ${NTFY_TOKEN}
+    priority: 4
+    click: http://192.168.10.4:8080
+    default-alert:
+      failure-threshold: 3
+      success-threshold: 2
+      send-on-resolved: true
+
+# The Archivist powers off at 22:55 and is back around 07:49. Checks still run
+# in this window but can't alert, so "not up by 08:00" pages at about 08:03.
+x-overnight: &overnight
+  - start: "22:50"
+    duration: 9h10m
+    timezone: America/Chicago
+
+endpoints:
+  # --- Always on ----------------------------------------------------------
+  - name: Sentry
+    group: Network
+    url: icmp://192.168.10.1
+    interval: 60s
+    conditions: ["[CONNECTED] == true"]
+    alerts: [{ type: ntfy }]
+
+  - name: DNS (lab names)
+    group: Network
+    url: 192.168.10.1
+    interval: 60s
+    dns: { query-name: ntfy.home.arpa, query-type: A }
+    conditions: ["[DNS_RCODE] == NOERROR", "[BODY] == 192.168.10.4"]
+    alerts: [{ type: ntfy }]
+
+  - name: DNS (internet names)
+    group: Network
+    url: 192.168.10.1
+    interval: 60s
+    dns: { query-name: debian.org, query-type: A }
+    conditions: ["[DNS_RCODE] == NOERROR"]
+    alerts: [{ type: ntfy }]
+
+  # The phone can't be reached while this is failing. The "resolved" push is
+  # the one that arrives.
+  - name: Internet
+    group: Network
+    url: icmp://1.1.1.1
+    interval: 60s
+    conditions: ["[CONNECTED] == true"]
+    alerts: [{ type: ntfy, failure-threshold: 5 }]
+
+  # Reads the status Sentry's NUT server publishes. OL is mains, OB is battery,
+  # RB means the battery needs replacing.
+  - name: UPS on mains
+    group: Power
+    url: tcp://192.168.10.1:3493
+    interval: 30s
+    body: "GET VAR HomeUPS ups.status\n"
+    conditions:
+      - "[CONNECTED] == true"
+      - "[BODY] == pat(*\"OL*)"
+      - "[BODY] != pat(*RB*)"
+    alerts: [{ type: ntfy, failure-threshold: 2 }]
+
+  - name: Ambry
+    group: Servers
+    url: tcp://192.168.10.3:8007
+    interval: 60s
+    conditions: ["[CONNECTED] == true"]
+    alerts: [{ type: ntfy, failure-threshold: 5 }]
+
+  # --- Off overnight ------------------------------------------------------
+  - name: Archivist
+    group: Servers
+    url: icmp://192.168.10.202
+    interval: 60s
+    conditions: ["[CONNECTED] == true"]
+    maintenance-windows: *overnight
+    alerts: [{ type: ntfy }]
+
+  - name: Caddy (front door)
+    group: Servers
+    url: https://apps.home.arpa/
+    interval: 60s
+    conditions: ["[STATUS] == 200"]
+    maintenance-windows: *overnight
+    alerts: [{ type: ntfy, failure-threshold: 10 }]
+
+  - name: Checkmk
+    group: Servers
+    url: http://192.168.10.215/monitoring/check_mk/login.py
+    interval: 60s
+    conditions: ["[STATUS] == 200"]
+    maintenance-windows: *overnight
+    alerts: [{ type: ntfy, failure-threshold: 10 }]
+
+  # Checkmk doesn't watch these two pages, so Vigil pages for them.
+  - name: Nextcloud
+    group: Apps
+    url: https://nextcloud.home.arpa/status.php
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[BODY].installed == true", "[BODY].maintenance == false"]
+    maintenance-windows: *overnight
+    alerts: [{ type: ntfy, failure-threshold: 8 }]
+
+  - name: Budget
+    group: Apps
+    url: https://budget.home.arpa/up
+    interval: 2m
+    conditions: ["[STATUS] == 200"]
+    maintenance-windows: *overnight
+    alerts: [{ type: ntfy, failure-threshold: 8 }]
+
+  # Checkmk already pages for these; shown here, no second alert.
+  - name: Immich
+    group: Apps
+    url: https://immich.home.arpa/api/server/ping
+    interval: 2m
+    conditions: ["[STATUS] == 200", "[BODY].res == pong"]
+    maintenance-windows: *overnight
+
+  - name: Jellyfin
+    group: Apps
+    url: https://jellyfin.home.arpa/health
+    interval: 2m
+    conditions: ["[STATUS] == 200"]
+    maintenance-windows: *overnight
+
+  - name: Vaultwarden
+    group: Apps
+    url: https://vaultwarden.home.arpa/alive
+    interval: 2m
+    conditions: ["[STATUS] == 200"]
+    maintenance-windows: *overnight

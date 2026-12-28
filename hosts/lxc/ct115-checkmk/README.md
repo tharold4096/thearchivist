@@ -42,7 +42,7 @@ open: 3
 
 ## Depends on / needed by
 
-- **Needs:** [sentrygate](../../physical/sentrygate/README.md), [ct102-ntfy](../ct102-ntfy/README.md)
+- **Needs:** [sentrygate](../../physical/sentrygate/README.md), [vigil](../../physical/vigil/README.md) (ntfy)
 - **Needed by:** [ct116-responder](../ct116-responder/README.md)
 
 ## Configuration in this repo

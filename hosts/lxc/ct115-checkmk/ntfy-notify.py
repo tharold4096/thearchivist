@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # ntfy (homelab)
 #
-# CheckMK notification plugin: push to self-hosted ntfy (CT 102).
+# CheckMK notification plugin: push to self-hosted ntfy (Vigil).
 # Install: ~monitoring/local/share/check_mk/notifications/ntfy (mode 755)
 # Token:   ~monitoring/etc/ntfy-token (mode 600, ntfy user `checkmk`,
 #          write-only on the alerts topic). Never commit the token.
 # URL:     ~monitoring/etc/ntfy-url (mode 600), e.g.
-#          http://192.168.10.203/<SET-ON-HOST>
+#          http://192.168.10.4/<SET-ON-HOST>
 #          The topic name is unguessable on purpose and must not be committed:
 #          ntfy's iOS relay wakes phones on sha256(base-url/topic), so a common
 #          name collides with strangers' servers (phantom "New message" pushes),
 #          and a known name lets anyone trigger empty wake-ups.
 #
-# Posts to the ntfy CT IP directly, NOT via Caddy, so a Caddy outage
+# Posts to the ntfy host IP directly, NOT via Caddy, so a Caddy outage
 # can still be alerted on.
 
 import os

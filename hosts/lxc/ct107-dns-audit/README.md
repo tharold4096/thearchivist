@@ -39,7 +39,7 @@ open: 1
 
 ## Depends on / needed by
 
-- **Needs:** [sentrygate](../../physical/sentrygate/README.md), [ct102-ntfy](../ct102-ntfy/README.md)
+- **Needs:** [sentrygate](../../physical/sentrygate/README.md) (its alerts go out through ntfy.sh)
 - **Needed by:** nothing recorded
 
 ## Configuration in this repo

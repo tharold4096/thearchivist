@@ -7,7 +7,7 @@ hosts: [vigil, sentrygate, thearchivist]
 tags: [todo, monitoring, alerting, hardware, laptop]
 summary: "Turn the old 512 MB laptop into a tiny always-on watcher that stays up when the Archivist powers off each night and can still raise an alert if the Archivist or Sentry fails."
 verified: 2026-12-28
-open: 3
+open: 2
 ---
 
 # To-do: Always-on monitoring node on the 512 MB laptop
@@ -22,11 +22,11 @@ open: 3
 | **Why** | Every alert path (ntfy CT 102, Checkmk CT 115, Wazuh CT 104) runs **on** the Archivist. The Archivist powers off at 22:55 every night (`/etc/cron.d/archivist-nightly-off`) and wakes on the RTC, so nothing notices if it doesn't come back, or if it dies during the day |
 | **Recommendation** | A minimal headless Linux with Gatus (one Go binary, about 30 MB of RAM) rather than Uptime Kuma (Node, 150 MB or more), alerting through a path that doesn't touch the Archivist. A NUT client too, so the laptop's battery acts as its UPS |
 | **Depends on** | [Lab switch](2026-12-25-lab-switch.md) |
-| **Blockers** | 1 hardware · 1 software · 1 safety |
+| **Blockers** | 1 hardware · 0 software · 1 safety |
 
 ## Current state
 
-The laptop is [Vigil](../../hosts/physical/vigil/README.md) (192.168.10.4) since 2026-12-27: installed, hardened and monitored ([writeup](../writeups/builds/2026-12-27-vigil-always-on-node.md)). The checks and the alert path are still missing. The July plan scoped Uptime Kuma for Sentry (then called "Arch"). It never went there.
+The laptop is [Vigil](../../hosts/physical/vigil/README.md) (192.168.10.4) since 2026-12-27: installed, hardened and monitored ([writeup](../writeups/builds/2026-12-27-vigil-always-on-node.md)). ntfy and the Gatus checks run on it since 2026-12-28 ([writeup](../writeups/builds/2026-12-28-ntfy-and-gatus-on-vigil.md)). What is left is the test with the Archivist off, and the BIOS setting. The July plan scoped Uptime Kuma for Sentry (then called "Arch"). It never went there.
 
 ## Blockers
 
@@ -35,7 +35,7 @@ Raise these before starting. Safety blockers come first.
 ### Safety
 
 - [x] **Harden it like any other lab host.** Lab LAN only, SSH keys only, no DNS or DHCP service, unattended security updates, and enrolled in Wazuh and Checkmk. Done 2026-12-27.
-- [ ] **An alert path that works with the Archivist off.** ntfy on CT 102 is down whenever the Archivist is. Either publish to a hard-to-guess topic on ntfy.sh with the message text kept generic, or run a second ntfy on the laptop and subscribe to it from your phone over Tailscale. Test it with the Archivist powered off.
+- [ ] **An alert path that works with the Archivist off.** ntfy on CT 102 is down whenever the Archivist is. Either publish to a hard-to-guess topic on ntfy.sh with the message text kept generic, or run a second ntfy on the laptop and subscribe to it from your phone over Tailscale. Test it with the Archivist powered off. ntfy moved to Vigil on 2026-12-28 and pushes reach a locked phone; the test with the Archivist off is left.
 
 ### Hardware
 
@@ -46,11 +46,11 @@ Raise these before starting. Safety blockers come first.
 ### Software
 
 - [x] **Install the OS and remote access.** Done 2026-12-27 with Debian 13 amd64. Tailscale was left out on purpose: its only route is through Sentry, which already provides the tailnet path. Original note: Debian 13 amd64 if the CPU is 64-bit. Otherwise Debian 12 i386 (supported to mid-2028) or Alpine x86. Then Tailscale with a tag that lets the admin laptop reach it, and nothing more.
-- [ ] **Set up the checks.** Gatus checks: Sentry (ping, DNS answer, the WAN through to the internet), the Archivist (8006, plus "up by 08:00" after the 07:45 wake, with quiet hours 22:50–07:55), the family apps through Caddy, and the NUT UPS status from Sentry. Then send a test alert of each kind.
+- [x] **Set up the checks.** Done 2026-12-28: 14 checks, 11 of which page. The Archivist is checked by ping and the Caddy front page, because 8006 is closed to Vigil. Every alert fired in a broken-target test, and one real one reached the phone. Original note: Gatus checks: Sentry (ping, DNS answer, the WAN through to the internet), the Archivist (8006, plus "up by 08:00" after the 07:45 wake, with quiet hours 22:50–07:55), the family apps through Caddy, and the NUT UPS status from Sentry. Then send a test alert of each kind.
 
 ## Decisions to make
 
-- Which alert path (see Safety 2).
+- ~~Which alert path (see Safety 2).~~ Decided 2026-12-28: ntfy on Vigil, reached over Tailscale through Sentry.
 - Whether to trim the Checkmk agent if RAM is tight. Gatus, Tailscale, the Wazuh agent and Checkmk should fit in 512 MB on a minimal install, but leave headroom and add zram swap.
 
 ## Plan sketch
