@@ -77,6 +77,7 @@ pct snapshot 116 pre-change-$(date +%F)   # before you edit anything
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-27 | change | [Quiet Checkmk's false alarms and let the responder see inside every guest](../../../docs/writeups/changes/2026-12-27-checkmk-noise-and-responder-reach.md) | complete |
 | 2026-10-28 | build | [Sure auto-categorization on the responder](../../../docs/writeups/builds/2026-10-28-sure-categorize-responder.md) | complete |
 | 2026-10-21 | incident | [samba-vm fwupd-refresh alert flap](../../../docs/writeups/incidents/2026-10-21-samba-vm-fwupd-alert-flap.md) | complete |
 | 2026-10-13 | build | [Responder: build, deploy and first live remediation](../../../docs/writeups/builds/2026-10-13-responder-build-and-live-run.md) | complete |

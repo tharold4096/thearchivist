@@ -1,0 +1,141 @@
+#!/usr/bin/python3 -I
+"""pve-read: SSH forced-command gate on the Proxmox host. READ-ONLY, for the responder's Claude key.
+
+Installed /usr/local/sbin/pve-read (root:root 755). ~rgate/.ssh/authorized_keys on the host pins
+CT 116's Claude key to `command="/usr/local/sbin/pve-read",restrict,from="192.168.10.216"`.
+
+Request: exactly two words, `<target> <verb>`, both from the fixed tables below. As `rgate` it only
+validates, then re-runs itself through one sudoers line; as root it validates again and runs a
+fixed command. Nothing from the request ever reaches a shell. There are no write verbs.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import syslog
+
+ORIGINAL = os.environ.get("SSH_ORIGINAL_COMMAND", "")  # untrusted; checked by parse()
+os.environ.clear()
+os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin", LC_ALL="C.UTF-8")
+SELF = "/usr/local/sbin/pve-read"
+MAXOUT = 12000
+
+# Checkmk host name -> (kind, vmid)
+GUESTS = {
+    "jellyfin": ("ct", 100), "ntfy": ("ct", 102), "caddy": ("ct", 103), "wazuh": ("ct", 104),
+    "dns-audit": ("ct", 107), "immich": ("ct", 108),
+    "checkmk": ("ct", 115), "responder": ("ct", 116), "collabora": ("ct", 117),
+    "vaultwarden": ("ct", 200), "samba-vm": ("vm", 101), "nextcloud": ("vm", 105),
+    "budget": ("vm", 106), "couple": ("vm", 118), "flows": ("vm", 119), "pbs": ("vm", 150),
+}
+# Guests documented only locally: {"name": ["ct", 123], ...}, root-owned, on the host. Optional.
+LOCAL = "/usr/local/lib/pve-read-local.json"
+if os.path.exists(LOCAL):
+    with open(LOCAL) as f:
+        GUESTS.update({n: (k, int(i)) for n, (k, i) in json.load(f).items() if k in ("ct", "vm")})
+# Personal, financial or password data: state and resources only, never log text.
+NO_LOGS = {"vaultwarden", "budget", "nextcloud", "couple", "responder"}
+
+SUMMARY = r"""
+echo "uptime: $(uptime)"; echo; df -h -x tmpfs -x devtmpfs -x overlay 2>/dev/null; echo; free -m
+echo; echo "failed units:"; systemctl --failed --no-legend --plain | cut -c1-160
+echo; echo "top processes (name, cpu%, mem%):"; ps -eo comm,pcpu,pmem --sort=-pcpu | head -9
+"""
+TIME = r"""
+date; timedatectl 2>/dev/null | grep -iE 'synchronized|NTP service'
+if command -v chronyc >/dev/null; then chronyc tracking; chronyc sources; else timedatectl timesync-status 2>/dev/null; fi
+"""
+ERRORS = r"""
+echo "warnings and errors, last 2 hours:"; journalctl -p warning --since -2h -n 70 --no-pager -o short-iso | cut -c1-240
+for u in $(systemctl --failed --no-legend --plain | awk '{print $1}' | head -4); do
+  echo; echo "== $u"; systemctl show "$u" -p Result,ExecMainStatus,NRestarts,InactiveEnterTimestamp
+  journalctl -u "$u" -n 25 --no-pager -o short-iso | cut -c1-240; done
+"""
+GUEST_VERBS = {"summary": SUMMARY, "time": TIME, "errors": ERRORS}
+HOST_VERBS = {
+    "summary": SUMMARY + r"""
+echo; echo "guests (id, status, cpu% of its cores, name):"
+pvesh get /cluster/resources --type vm --output-format json | python3 -I /usr/local/lib/pve-read-guests.py
+""",
+    "time": TIME,
+    "errors": ERRORS,
+    "storage": r"""
+pvesm status; echo; lvs --units g -o lv_name,lv_size,data_percent,metadata_percent pve | head -45
+echo; df -h -x tmpfs -x devtmpfs; echo; cat /proc/mdstat 2>/dev/null
+""",
+    "backups": r"""
+pvenode task list --typefilter vzdump --limit 5 | cut -c1-190
+f=$(ls -t /var/log/pve/tasks/*/UPID*:vzdump:* 2>/dev/null | head -1)
+echo; echo "latest job:"; grep -E 'ERROR|WARN|Starting Backup|Finished Backup|Failed|job finished' "$f" | tail -60 | cut -c1-200
+echo; systemctl show pbs-precious.service -p Result,ExecMainStatus,InactiveEnterTimestamp
+""",
+}
+
+
+def refuse(reason, raw):
+    syslog.syslog(syslog.LOG_WARNING, f"refused reason={reason} raw={raw[:120]!r}")
+    print(f"pve-read: refused ({reason})", file=sys.stderr)
+    sys.exit(64)
+
+
+def parse(raw):
+    m = re.fullmatch(r"([a-z0-9-]{1,32}) ([a-z]{1,16})", raw)
+    if not m:
+        refuse("format", raw)
+    target, verb = m.groups()
+    if target == "thearchivist":
+        if verb not in HOST_VERBS:
+            refuse("verb", raw)
+    elif target not in GUESTS:
+        refuse("target", raw)
+    elif verb not in GUEST_VERBS:
+        refuse("verb", raw)
+    elif verb == "errors" and target in NO_LOGS:
+        refuse("logs of this guest are private; use summary", raw)
+    return target, verb
+
+
+def run(cmd, timeout=40):
+    try:
+        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+        return r.returncode, (r.stdout + r.stderr).decode(errors="replace")
+    except subprocess.TimeoutExpired:
+        return 75, "pve-read: timed out (the guest may be hung)"
+
+
+def as_root(target, verb):
+    if target == "thearchivist":
+        return run(["/bin/sh", "-c", HOST_VERBS[verb]])
+    kind, vmid = GUESTS[target]
+    tool = "pct" if kind == "ct" else "qm"
+    _, state = run([tool, "status", str(vmid)], 15)
+    head = f"{target} = {tool} {vmid}, {state.strip()}\n"
+    if "running" not in state:
+        return 0, head + "The guest isn't running, so nothing inside it can be read."
+    if kind == "ct":
+        rc, out = run(["pct", "exec", str(vmid), "--", "/bin/sh", "-c", GUEST_VERBS[verb]])
+        return rc, head + out
+    rc, out = run(["qm", "guest", "exec", str(vmid), "--timeout", "30", "--",
+                   "/bin/sh", "-c", GUEST_VERBS[verb]])
+    try:
+        d = json.loads(out)
+        return d.get("exitcode", rc), head + d.get("out-data", "") + d.get("err-data", "")
+    except ValueError:
+        return rc or 75, head + "guest agent: " + out
+
+
+def main():
+    syslog.openlog("pve-read")
+    if os.geteuid() == 0:
+        target, verb = parse(" ".join(sys.argv[1:]))
+        rc, out = as_root(target, verb)
+        sys.stdout.write(out[:MAXOUT] + ("\n[truncated]" if len(out) > MAXOUT else "") + "\n")
+        syslog.syslog(f"target={target} verb={verb} rc={rc}")
+        return 0
+    target, verb = parse(ORIGINAL)
+    os.execv("/usr/bin/sudo", ["sudo", "-n", SELF, target, verb])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

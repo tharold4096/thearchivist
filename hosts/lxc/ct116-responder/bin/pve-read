@@ -1,0 +1,35 @@
+#!/usr/bin/python3 -I
+"""pve-read TARGET VERB: Claude's read-only view of the Proxmox host and its guests.
+Installed /usr/local/bin/pve-read on CT 116 (root 755). Runs as `rclaude` with rclaude's key.
+
+The host's authorized_keys pins that key to deploy/pve-read, which holds the real allowlist and
+has no write verbs. This wrapper is a convenience filter, not the boundary.
+"""
+import re
+import subprocess
+import sys
+
+HOST = "192.168.10.202"
+KEY = "/var/lib/rclaude/.ssh/read_ed25519"
+
+
+def main(argv):
+    if (len(argv) != 3 or not re.fullmatch(r"[a-z0-9-]{1,32}", argv[1])
+            or not re.fullmatch(r"[a-z]{1,16}", argv[2])):
+        print("usage: pve-read <thearchivist|guest> <summary|errors|time|storage|backups>", file=sys.stderr)
+        return 64
+    cmd = ["ssh", "-i", KEY, "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
+           "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=/etc/responder/known_hosts",
+           "-o", "ConnectTimeout=10", "-T", f"rgate@{HOST}", f"{argv[1]} {argv[2]}"]
+    try:
+        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=70)
+    except subprocess.TimeoutExpired:
+        print("pve-read: timed out", file=sys.stderr)
+        return 75
+    sys.stdout.write(r.stdout.decode(errors="replace")[:16384])
+    sys.stderr.write(r.stderr.decode(errors="replace")[:2048])
+    return r.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

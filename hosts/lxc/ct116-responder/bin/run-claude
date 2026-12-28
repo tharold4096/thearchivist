@@ -20,7 +20,7 @@ cd "$WORK"
 ARGS=(
     -p
     --tools Bash
-    --allowedTools "Bash(gate-read:*)" "Bash(cmk-read:*)"
+    --allowedTools "Bash(gate-read:*)" "Bash(cmk-read:*)" "Bash(pve-read:*)"
     --permission-mode dontAsk
     --setting-sources ""
     --strict-mcp-config
