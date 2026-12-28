@@ -37,6 +37,8 @@ ALERT_SOURCES = set(os.environ.get("ALERT_SOURCES", "192.168.10.215").split())
 APPROVAL_TTL = int(os.environ.get("APPROVAL_TTL", "1800"))
 DEDUPE_WINDOW = int(os.environ.get("DEDUPE_WINDOW", "3600"))
 JOBS_PER_HOUR = int(os.environ.get("JOBS_PER_HOUR", "6"))
+SETTLE = int(os.environ.get("SETTLE", "180"))  # wait before spending a Claude session: most blips clear
+STALE_AFTER = int(os.environ.get("STALE_AFTER", "86400"))
 MAX_BODY = 16384
 
 ACT_ON = {"CRIT", "CRITICAL", "UNKNOWN", "DOWN", "UNREACHABLE"}
@@ -75,16 +77,21 @@ def label(job):
 def handle_new_job(job_id):
     conn = db()
     try:
+        time.sleep(SETTLE)
         job = store.get(conn, job_id)
-        if store.jobs_created_since(conn, now() - 3600) > JOBS_PER_HOUR:
-            log.warning("job=%s rate-limited, not diagnosing", job_id)
-            notify.publish(f"Responder: {label(job)}", "Rate limit reached: not diagnosing this one."
-                           " The plain Checkmk alert has the details.", tags=["hourglass"])
+        if job["state"] != "open":
+            log.info("job=%s %s cleared within %ds, no diagnosis needed", job_id, label(job), SETTLE)
+            return
+        # The plain Checkmk alert is already on the phone, so a skipped diagnosis stays quiet.
+        skip = store.claim_diagnosis(conn, job, now(), JOBS_PER_HOUR)
+        if skip:
+            log.info("job=%s %s not diagnosed: %s", job_id, label(job), skip)
             return
         alerts = conn.execute("SELECT * FROM alerts WHERE job_id = ? ORDER BY id", (job_id,)).fetchall()
         log.info("job=%s diagnosing %s", job_id, label(job))
         with DIAGNOSIS_SLOT:
-            d = diagnose.run(job, alerts, REGISTRY)
+            d = diagnose.run(job, alerts, REGISTRY,
+                             store.related_alerts(conn, job_id, job["created_at"] - 900))
         log.info("job=%s diagnosis ok=%s proposal=%s confidence=%s transcript=%s error=%s",
                  job_id, d["ok"], d["proposal"], d["confidence"], d["transcript"], d["error"])
 
@@ -191,6 +198,8 @@ def sweeper():
                 store.close(conn, job_id, "expired", now())
                 log.info("job=%s proposal expired, closed", job_id)
                 journal.record(store.get(conn, job_id), "expired", "No decision before the approval window closed. Nothing ran.")
+            for job_id in store.close_stale(conn, now() - STALE_AFTER):
+                log.info("job=%s open for over %ds without a recovery, closed as stale", job_id, STALE_AFTER)
             conn.close()
         except Exception:
             log.exception("sweeper failed")

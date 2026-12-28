@@ -29,7 +29,8 @@ SUBDIR = "journal/responder"
 SSH = ("ssh -i /home/responder/.ssh/journal_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes"
        " -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/responder/known_hosts_github")
 SKIP_HOSTS = {"sonarr", "radarr", "prowlarr", "seerr", "qbittorrent", "flaresolverr",
-              "lidarr", "readarr", "bazarr"}
+              "lidarr", "readarr", "bazarr", "slskd", "navidrome", "music"}
+_SKIP_WORDS = re.compile(r"(?i)\b(" + "|".join(sorted(SKIP_HOSTS)) + r")\b")
 AUTH_PING_EVERY = 6 * 3600
 
 _lock = threading.Lock()  # one git operation at a time
@@ -40,6 +41,10 @@ _SECRETS = [
     re.compile(r"(?i)(bearer|token|secret|password|passwd|api[_-]?key)(\s*[:=]\s*|\s+)\S+"),
     re.compile(r"homelab-(alerts|updates)-[a-z0-9]{6,}"),               # unguessable topic names
     re.compile(r"\b[A-Za-z0-9+/_-]{32,}={0,2}\b"),                        # long opaque strings
+    re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+"),                            # email addresses
+    # public IPv4 addresses (private, tailnet and loopback ranges are already in the repo)
+    re.compile(r"\b(?!10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)"
+               r"\d{1,3}(?:\.\d{1,3}){3}\b"),
 ]
 
 
@@ -133,6 +138,9 @@ def record(job, event, body):
     """Append one event section to the job's journal file and push it, in the background."""
     if job["host"] in SKIP_HOSTS:
         log.info("job=%s journal skipped (arr-stack host)", job["id"])
+        return
+    if _SKIP_WORDS.search(body):  # pve-read can see every guest, so check the text too
+        log.info("job=%s journal skipped (mentions an arr-stack host)", job["id"])
         return
     day = time.strftime("%Y-%m-%d", time.localtime(job["created_at"]))
     relpath = f"{SUBDIR}/{day[:4]}/{day[5:7]}/{day}-{job['host']}-{job['id']}.md"

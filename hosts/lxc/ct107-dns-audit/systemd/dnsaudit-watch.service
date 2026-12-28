@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch the laptop's monitor from outside (heartbeats, alert numbers)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dnsaudit
+ExecStart=/usr/bin/python3 -s -E -m dnsaudit.watch
+TimeoutStartSec=120

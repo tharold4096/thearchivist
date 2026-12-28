@@ -135,6 +135,7 @@ occ config:system:set appstoreenabled --value=false --type=boolean
 
 | Date | Type | Writeup | Status |
 |---|---|---|---|
+| 2026-12-20 | incident | [Weekly patch run fails on nextcloud-vm with grub-pc half-configured](../../../docs/writeups/incidents/2026-12-20-nextcloud-grub-pc-install-devices.md) | complete (reboot test pending) |
 | 2026-11-30 | build | [Collabora Online for Nextcloud](../../../docs/writeups/builds/2026-11-30-collabora-online.md) | complete |
 | 2026-11-30 | change | [Nextcloud behind Caddy, and .well-known unblocked](../../../docs/writeups/changes/2026-11-30-nextcloud-caddy-route.md) | complete |
 | 2026-11-30 | change | [Make Nextcloud LAN-only and apply lab branding](../../../docs/writeups/changes/2026-11-30-nextcloud-local-only.md) | in-progress (24 h DNS evidence pending) |

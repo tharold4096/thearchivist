@@ -1,0 +1,3 @@
+# /etc/sudoers.d/pve-read on the Proxmox host (root:root 440), installed after a visudo -c check.
+# The script re-validates its two arguments as root and has no write verbs.
+rgate ALL=(root) NOPASSWD: /usr/local/sbin/pve-read

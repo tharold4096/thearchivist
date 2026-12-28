@@ -10,7 +10,7 @@ summary: >-
   existing Caddy container. The family dashboard is the public front page; the
   full admin dashboard sits behind a password, and tiles are edited in the browser.
 verified: 2026-11-30
-open: 2
+open: 1
 ---
 
 # Heimdall app launcher on the Caddy CT
@@ -66,6 +66,8 @@ The community scripts create a new container, so they can't run against CT 103 a
 **Family tiles:** Jellyfin, Immich, Nextcloud, Vaultwarden.
 **Admin tiles:** Proxmox VE, Proxmox Backup, Sentry Gate, Checkmk, Wazuh, ntfy, Jellyfin, Immich, Nextcloud, Collabora (admin console), Vaultwarden, Sure, and the media-automation apps (listed locally only).
 
+**Added 2026-12-25** with [`heimdall-add-tiles.php`](../../../hosts/lxc/ct103-caddy/heimdall-add-tiles.php): Flows, Lab Switch and Games on the admin dashboard, plus tiles listed locally only. Games had been on the family page since 2026-12-09. The family Jellyfin tile was deleted from that page on 2026-12-10 and was left that way.
+
 ## Issues
 
 - **Symptom:** after seeding, every dashboard request returned `500`, with `Attempt to assign property "url" on null` at `app/Item.php:364`.
@@ -93,5 +95,5 @@ jellyfin.home.arpa          → 302 (existing routes unaffected by the reload)
 
 ## Follow-ups
 
-- [ ] Unbound host override on Sentry: `apps.home.arpa → 192.168.10.201`. Until it exists, the name doesn't resolve on the LAN.
+- [x] Unbound host override on Sentry: `apps.home.arpa → 192.168.10.201`. Resolves as of 2026-12-25.
 - [ ] Heimdall updates are manual (homelab-update covers only the Debian PHP packages). Consider adding a release check to the weekly report.

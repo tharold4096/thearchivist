@@ -50,6 +50,12 @@ CREATE TABLE IF NOT EXISTS alerts (
     state             TEXT NOT NULL,
     output            TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS diagnoses (
+    job_id     TEXT PRIMARY KEY REFERENCES jobs (id),
+    dedupe_key TEXT NOT NULL,
+    service    TEXT NOT NULL,
+    at         INTEGER NOT NULL
+);
 """
 
 OUTPUT_MAX = 4096  # bytes of Checkmk plugin output kept per alert
@@ -97,6 +103,48 @@ def get(conn, job_id):
 def jobs_created_since(conn, since):
     """For the global rate limit: how many jobs were opened after ``since``."""
     return conn.execute("SELECT COUNT(*) FROM jobs WHERE created_at > ?", (since,)).fetchone()[0]
+
+
+REPEAT, GROUPED, RATE = "repeat", "grouped", "rate-limit"
+
+
+def claim_diagnosis(conn, job, now, per_hour, repeat_max=2, repeat_window=86400, group_window=1800):
+    """Decide whether this job is worth a Claude session, and book it if so. None = go ahead.
+
+    REPEAT   this host+service was already diagnosed repeat_max times in repeat_window
+    GROUPED  the same check on another host was just diagnosed (one cause, many alerts)
+    RATE     more than per_hour sessions in the last hour
+    """
+    key = job["dedupe_key"]
+    with _immediate(conn):
+        def count(where, *args):
+            return conn.execute(f"SELECT COUNT(*) FROM diagnoses WHERE {where}", args).fetchone()[0]
+        if count("dedupe_key = ? AND at > ?", key, now - repeat_window) >= repeat_max:
+            return REPEAT
+        if count("service = ? AND dedupe_key != ? AND at > ?", job["service"], key, now - group_window):
+            return GROUPED
+        if count("at > ?", now - 3600) >= per_hour:
+            return RATE
+        conn.execute("INSERT OR IGNORE INTO diagnoses VALUES (?, ?, ?, ?)", (job["id"], key, job["service"], now))
+    return None
+
+
+def related_alerts(conn, job_id, since, limit=12):
+    """Other hosts' and services' alerts from the same moment: context for finding a common cause."""
+    return conn.execute(
+        "SELECT j.host, j.service, a.state, a.output FROM alerts a JOIN jobs j ON j.id = a.job_id"
+        " WHERE a.job_id != ? AND a.received_at > ? GROUP BY j.id ORDER BY a.id DESC LIMIT ?",
+        (job_id, since, limit)).fetchall()
+
+
+def close_stale(conn, before):
+    """Close diagnosis-only jobs whose recovery never arrived. Left open, they would swallow every
+    later alert for the same check."""
+    return [r["id"] for r in conn.execute(
+        "UPDATE jobs SET state = 'closed', close_reason = 'stale', closed_at = updated_at"
+        " WHERE state = 'open' AND created_at < ?"
+        " AND NOT EXISTS (SELECT 1 FROM alerts a WHERE a.job_id = jobs.id AND a.received_at >= ?)"
+        " RETURNING id", (before, before)).fetchall()]
 
 
 def intake_alert(conn, host, service, notification_type, state, output, now, window):

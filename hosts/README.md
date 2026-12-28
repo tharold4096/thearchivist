@@ -21,6 +21,7 @@ hosts/
 | Family LAN (home router) | 192.168.1.0/24 | 192.168.1.1 | Untouched by the lab. Sentry's WAN (bge0) is 192.168.1.223 on it; family devices never route through Sentry. |
 | Isolated range (vmbr1) | — | — | Proxmox bridge with no physical port. Only range-gw and target-juice attach to it. |
 | Tailscale tailnet | 100.64.0.0/10 | — | Remote admin path. Sentry advertises the lab LAN as a subnet route and offers an exit node. |
+| Family TV network (Sentry igb2) | 192.168.30.0/24 | 192.168.30.1 | Internet only, since 2026-12-25. Blocked from Sentry itself and every private range; DNS through the family blocklist. Not on the tailnet. |
 
 ## Physical machines
 

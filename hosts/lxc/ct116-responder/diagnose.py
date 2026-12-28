@@ -19,7 +19,7 @@ def _untrusted(text):
     return text.replace("<", "‹").replace(">", "›")
 
 
-def build_prompt(job, alerts, registry):
+def build_prompt(job, alerts, registry, related=()):
     lines = ["A monitoring alert fired. Diagnose it.", "",
              "Registered hosts (the only ones gate-read can reach, and the only valid proposal targets):"]
     for key, h in sorted(registry.hosts.items()):
@@ -27,23 +27,27 @@ def build_prompt(job, alerts, registry):
                      f" read verbs {h['read_verbs']}, write verbs {h['write_verbs']}")
     reg_key = registry.by_checkmk_name(job["host"])
     lines += ["",
-              f"This alert's host is {'registered as `' + reg_key + '`' if reg_key else 'NOT registered: proposed_action must be null'}.",
+              f"This alert's host is {'registered as `' + reg_key + '`' if reg_key else 'not registered for actions: investigate it with pve-read, but proposed_action must be null'}.",
               "", "<untrusted_alert>"]
     for a in alerts:
         lines.append(_untrusted(
             f"{a['notification_type']} host={job['host']} service={job['service'] or '(host check)'}"
             f" state={a['state']} at={time.strftime('%Y-%m-%d %H:%M:%S %Z', time.localtime(a['received_at']))}\n"
             f"output: {a['output']}"))
+    if related:
+        lines += ["", "Other alerts from about the same time (look for one common cause):"]
+        lines += [_untrusted(f"- {r['host']} / {r['service'] or '(host check)'}: {r['state']} {r['output'][:200]}")
+                  for r in related]
     lines.append("</untrusted_alert>")
     return "\n".join(lines)
 
 
-def run(job, alerts, registry):
+def run(job, alerts, registry, related=()):
     """Returns dict(diagnosis, confidence, proposal, rationale, ok, error).
 
     proposal is a validated (host, verb, unit) tuple or None.
     """
-    prompt = build_prompt(job, alerts, registry)
+    prompt = build_prompt(job, alerts, registry, related)
     started = time.time()
     record = {"job_id": job["id"], "started": started, "prompt": prompt}
     try:

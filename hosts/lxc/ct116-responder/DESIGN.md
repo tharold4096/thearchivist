@@ -11,6 +11,7 @@ Checkmk (CT 115) ──responder plugin──▶ POST /alert  (source IP + beare
                   └─ntfy plugin──────▶ phone        (plain alert, independent fallback)
 
 /alert ─▶ store: dedupe into one job per host+service ─▶ new job?
+            └▶ wait 3 min: cleared, repeated or grouped? ─▶ stop, no Claude session
             └▶ run-claude (as rclaude): cmk-read / gate-read only, JSON verdict
                  └▶ validate against registry.toml ─▶ no proposal: diagnosis push
                                                    └▶ proposal:
@@ -29,8 +30,9 @@ trusted. Enforcement lives elsewhere:
 |---|---|---|
 | `rgate` forced command, `restrict`, `from=` | each target (`deploy/rgate`) | any command except fixed verbs, from anywhere but CT 116 |
 | Claude's key pinned to `rgate read` | target `authorized_keys` | Claude causing a write, even with the wrapper bypassed |
+| `pve-read` forced command, `restrict`, `from=` | thearchivist (`deploy/pve-read`) | Claude running anything on the hypervisor except fixed read verbs, or reading logs of guests with private data |
 | `rclaude` Unix user | CT 116 | Claude reading the job DB, grants, executor key, or service secrets |
-| `--tools Bash`, allow only `gate-read`/`cmk-read`, `dontAsk` | `bin/run-claude` (root-owned) | any other command or tool (tested: `cat /etc/hostname` denied) |
+| `--tools Bash`, allow only `gate-read`/`cmk-read`/`pve-read`, `dontAsk` | `bin/run-claude` (root-owned) | any other command or tool (tested: `cat /etc/hostname` denied) |
 | registry validation | `registry.py`, `diagnose.py` | proposals for unregistered hosts or verbs, or for a different host than the one alerting |
 | single-use hashed tokens, atomic claim | `store.py` | replays, double taps, approve-after-deny, approve-after-expiry |
 | `start_execution` guard | `store.py` | a second execution of the same job |
@@ -54,7 +56,8 @@ trusted. Enforcement lives elsewhere:
 | `journal.py` | publishes scrubbed incident records to this repo |
 | `notify.py` | ntfy publishing |
 | `bin/run-claude` | fixed Claude invocation as `rclaude` |
-| `bin/gate-read`, `bin/cmk-read` | Claude's only tools |
+| `bin/gate-read`, `bin/cmk-read`, `bin/pve-read` | Claude's only tools |
+| `deploy/pve-read`, `deploy/pve-read-guests.py`, `deploy/sudoers-pve-read` | the read-only gate on thearchivist: `/usr/local/sbin/pve-read`, `/usr/local/lib/`, `/etc/sudoers.d/pve-read` |
 | `system-prompt.md`, `diagnosis.schema.json` | Claude's instructions and the required output shape |
 | `deploy/` | systemd unit, sudoers, nftables, the `rgate` gate for targets |
 | `categorize.py` | daily Sure transaction categorizer + renamer, and the read-only transfer trace (timer job, not part of the alert service) |

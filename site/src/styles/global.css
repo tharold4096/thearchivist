@@ -881,6 +881,43 @@ table.is-tight td {
   padding-left: calc(50% - 1px);
 }
 
+
+/* Sentry's second inside leg: the TV network beside the lab LAN */
+.plan-fork {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: 20px;
+}
+.plan-fork.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.plan-fork .fork-side {
+  padding-bottom: 22px;
+}
+.plan-fork .link-stub.is-lan {
+  grid-column: auto;
+  height: auto;
+  min-height: 58px;
+  padding-left: 34px;
+}
+.plan-fork.is-single .link-stub.is-lan {
+  padding-left: calc(50% - 1px);
+}
+.zone-tv {
+  margin-top: 16px;
+  border-width: 1px;
+  border-style: dashed;
+  border-color: var(--ink-3);
+}
+@media (max-width: 560px) {
+  .plan-fork {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-fork .link-stub.is-lan {
+    padding-left: 20px;
+  }
+}
 .node {
   position: relative;
   z-index: 2;

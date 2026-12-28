@@ -87,9 +87,45 @@ def logger_py_running():
     return any('unbound/logger.py' in ln for ln in out.splitlines())
 
 
-def emit(fh, rec):
-    fh.write(json.dumps(rec, separators=(',', ':')) + '\n')
-    fh.flush()
+class RotatingOut:
+    """Append to a log file, reopening it whenever newsyslog rotates it.
+
+    newsyslog renames the log, creates a new one, then compresses and deletes
+    the old one. A handle held across that keeps writing to the deleted file:
+    nothing errors, but every later block is lost to the log and to Wazuh.
+    Comparing device and inode before each write catches this without needing
+    a pid file or a signal from newsyslog.
+    """
+
+    def __init__(self, path):
+        self.path = path
+        self.fh = None
+
+    def _current(self):
+        if self.fh is None:
+            return False
+        try:
+            disk = os.stat(self.path)
+        except FileNotFoundError:
+            return False
+        held = os.fstat(self.fh.fileno())
+        return (disk.st_dev, disk.st_ino) == (held.st_dev, held.st_ino)
+
+    def write(self, text):
+        if not self._current():
+            self.close()
+            self.fh = open(self.path, 'a')
+        self.fh.write(text)
+        self.fh.flush()
+
+    def close(self):
+        if self.fh is not None:
+            fh, self.fh = self.fh, None
+            fh.close()
+
+
+def emit(out, rec):
+    out.write(json.dumps(rec, separators=(',', ':')) + '\n')
 
 
 def parse(line):
@@ -126,6 +162,7 @@ def main():
         return 1
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    out = RotatingOut(OUT)
 
     while _running:
         if not os.path.exists(FIFO):
@@ -134,7 +171,7 @@ def main():
             continue
         try:
             # Blocking open: returns once unbound opens the write end.
-            with open(FIFO, 'r') as fifo, open(OUT, 'a') as out:
+            with open(FIFO, 'r') as fifo:
                 for line in fifo:
                     if not _running:
                         break

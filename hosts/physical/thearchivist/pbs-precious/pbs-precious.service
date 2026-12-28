@@ -9,6 +9,6 @@ StartLimitBurst=3
 [Service]
 Type=oneshot
 EnvironmentFile=/root/.pbs-precious.env
-ExecStart=/usr/bin/proxmox-backup-client backup immich.pxar:/mnt/pve/archive/immich takeout.pxar:/mnt/pve/archive/takeout dnslogs.pxar:/mnt/pve/archive/dnslogs --backup-type host --backup-id archive-precious
+ExecStart=/usr/bin/proxmox-backup-client backup immich.pxar:/mnt/pve/archive/immich documents.pxar:/mnt/pve/archive/takeout-documents dnslogs.pxar:/mnt/pve/archive/dnslogs --backup-type host --backup-id archive-precious
 Restart=on-failure
 RestartSec=300

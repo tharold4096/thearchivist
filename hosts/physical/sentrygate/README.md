@@ -33,9 +33,10 @@ open: 2
 | Name | Role | Address | Notes |
 |---|---|---|---|
 | `bge0` | WAN | 192.168.1.223/24 | 1000baseT |
-| `igb3` | LAN | 192.168.10.1/24 | Intel I350 quad-port (x16 slot), bottom port; 1000baseT since 2026-12-05 |
+| `igb3` | LAN | 192.168.10.1/24 | Intel I350 quad-port (x16 slot), bottom port; 1000baseT since 2026-12-05; to the TL-SG108E switch (192.168.10.2) since 2026-12-25 |
+| `igb2` | TV (`opt2`, FamilyTV) | 192.168.30.1/24 | Since 2026-12-25. One Samsung TV, 100baseTX (the TV's port). Internet only: rules allow DNS and NTP to 192.168.30.1, block "This Firewall" and the `PrivateNets` alias, then pass. DHCP `.100–.200` from dnsmasq; DNS gets the "Family: ads + trackers" blocklist policy |
 | `tailscale0` | VPN (`opt1`, TailscaleVPN) | 100.116.54.77 | The Tailscale filter rules are attached to `opt1`; if that assignment disappears, they stop applying |
-| `igb0`–`igb2` | spare | — | Same I350 card; unassigned |
+| `igb0`–`igb1` | spare | — | Same I350 card; unassigned |
 | `em0` | unassigned | — | Onboard 82562V-2 (10/100). Former LAN, kept enabled in the BIOS as a fallback |
 
 > **The I350 has tape on its edge connector, on purpose.** A strip of electrical tape covers gold fingers B5/B6 (SMBus) on the component side. Without it, the board beeps twice ("no memory") and won't POST. Leave it on, and check it's still in place if the card is ever removed. Details: [incident writeup](../../../docs/writeups/incidents/2026-12-05-sentrygate-i350-smbus-no-post.md).

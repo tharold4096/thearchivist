@@ -1,0 +1,12 @@
+# Was once a day inside dnsaudit.timer, which is why Sentry allowlist changes
+# that lasted hours (2026-11-22, 2026-12-10) were never reported by name.
+[Unit]
+Description=Check Sentry's filter settings every 10 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
