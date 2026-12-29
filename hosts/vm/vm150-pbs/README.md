@@ -6,8 +6,8 @@ status: retired
 hosts: [vm150-pbs]
 tags: [vm]
 summary: "Old Proxmox Backup Server, replaced by Ambry; switched off, disk kept"
-verified: 2026-12-28
-open: 2
+verified: 2026-12-29
+open: 1
 ---
 
 # vm150-pbs
@@ -67,4 +67,4 @@ qm shutdown 150 && qm start 150                 # disk/CPU changes need a full s
 ## Known issues / follow-ups
 
 - [ ] After about two weeks of clean Ambry backups (2027-01-10), delete this VM and reuse its 2 TB disk. That destroys the old backup copy.
-- [ ] Remove Wazuh agent 021 (`pbs`).
+- [x] Remove Wazuh agent 021 (`pbs`). Done 2026-12-29.

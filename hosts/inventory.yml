@@ -183,19 +183,19 @@ hosts:
     kind: lxc
     vmid: 102
     runs_on: thearchivist
-    role: Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04
+    role: Old push-notification server, replaced by Vigil; switched off 2026-12-29, kept as the way back until 2027-01-04
     os: Debian 13
     ip: 192.168.10.203
     resources: { cores: 1, memory_mb: 512, disk_gb: 2 }
-    onboot: true
-    status: running
+    onboot: false
+    status: stopped
     ports:
       - { port: 22,   proto: tcp, service: sshd,          bind: all, via: direct }
       - { port: 80,   proto: tcp, service: ntfy,          bind: all, via: caddy }
       - { port: 6556, proto: tcp, service: Checkmk agent, bind: all, via: direct }
     web: null
     depends_on: [sentrygate]
-    monitored: { checkmk: true, wazuh: "004" }
+    monitored: { checkmk: false, wazuh: "004" }
     backup: vzdump → Ambry nightly 21:00
 
   - slug: ct103-caddy
@@ -319,7 +319,7 @@ hosts:
     kind: lxc
     vmid: 115
     runs_on: thearchivist
-    role: Monitoring — Checkmk Community, 23 hosts, alerts to ntfy and the responder
+    role: Monitoring — Checkmk Community, 22 hosts, alerts to ntfy and the responder
     os: Debian 13
     ip: 192.168.10.215
     resources: { cores: 4, memory_mb: 4096, disk_gb: 16 }

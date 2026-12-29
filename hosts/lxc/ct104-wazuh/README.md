@@ -7,7 +7,7 @@ hosts: [ct104-wazuh]
 tags: [lxc]
 summary: "SIEM — Wazuh manager, indexer and dashboard"
 verified: 2026-11-12
-open: 1
+open: 0
 ---
 
 # ct104-wazuh
@@ -74,4 +74,4 @@ pct snapshot 104 pre-change-$(date +%F)   # before you edit anything
 ## Known issues / follow-ups
 
 - [x] CT 115, CT 116 and VM 106 had no agent; they are 017, 018 and 020 now (checked 2026-12-28).
-- [ ] Agent 021 `pbs` is left over from the retired VM 150; remove it. Ambry has no agent yet.
+- [x] Agent 021 `pbs` was left over from the retired VM 150; removed 2026-12-29. Ambry still has no agent ([its page](../../physical/ambry/README.md)).

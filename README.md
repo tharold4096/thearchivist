@@ -22,9 +22,9 @@ It was built under real constraints: a housing policy that bans network equipmen
 | **Hosts** | 25 documented: 4 physical machines, 11 containers, 8 VMs, 2 clients (one container and one VM retired) |
 | **Firewall** | OPNsense on a 2008 Dell Inspiron 530: inline router, Unbound DNS filter, Tailscale subnet router |
 | **Hypervisor** | Proxmox VE 9.3 on a Dell PowerEdge R710 (24 threads, 94 GiB RAM), powered off overnight and woken by RTC alarm |
-| **Detection and monitoring** | Wazuh SIEM, Checkmk across 23 hosts and about 620 services, push alerts through self-hosted ntfy |
+| **Detection and monitoring** | Wazuh SIEM, Checkmk across 22 hosts and about 600 services, push alerts through self-hosted ntfy |
 | **Automation** | Weekly patch runner with snapshot and hold gates, nightly backups to a separate Proxmox Backup Server, an LLM alert responder gated by phone approval |
-| **Record** | 75 writeups, 185 incident records published by the responder, 191 open follow-ups tracked |
+| **Record** | 75 writeups, 186 incident records published by the responder, 184 open follow-ups tracked |
 
 ## Highlights
 
@@ -67,7 +67,7 @@ Family devices connect to the home router directly. They never route through Sen
 | Purpose | Runs on |
 |---|---|
 | Edge: firewall, DNS filtering, remote access | [`sentrygate`](hosts/physical/sentrygate/) |
-| Reverse proxy with an internal CA, push notifications | [`ct103-caddy`](hosts/lxc/ct103-caddy/), [`ct102-ntfy`](hosts/lxc/ct102-ntfy/) |
+| Reverse proxy with an internal CA, push notifications | [`ct103-caddy`](hosts/lxc/ct103-caddy/), [`vigil`](hosts/physical/vigil/) |
 | Detection and monitoring | [`ct104-wazuh`](hosts/lxc/ct104-wazuh/), [`ct115-checkmk`](hosts/lxc/ct115-checkmk/), [`ct107-dns-audit`](hosts/lxc/ct107-dns-audit/) |
 | Automated response | [`ct116-responder`](hosts/lxc/ct116-responder/) |
 | Family services: media, photos, files, passwords, budget | [`ct100-jellyfin`](hosts/lxc/ct100-jellyfin/), [`ct108-immich`](hosts/lxc/ct108-immich/), [`vm101-samba`](hosts/vm/vm101-samba/), [`ct200-vaultwarden`](hosts/lxc/ct200-vaultwarden/), [`vm106-budget`](hosts/vm/vm106-budget/) |
@@ -128,7 +128,7 @@ Secrets never live here. Credentials and ntfy topic names are `<SET-ON-HOST>` pl
 
 ## Still open
 
-The lab is not finished and the docs say so. All 191 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
+The lab is not finished and the docs say so. All 184 open items are on the [follow-ups page](https://tharold4096.github.io/thearchivist/follow-ups/), each linked to the writeup that raised it. A few of them:
 
 - The responder re-diagnoses a flapping alert every time; flap suppression is proposed but not built.
 - A broad Tailscale pass rule on the firewall shadows the narrower per-device rules.

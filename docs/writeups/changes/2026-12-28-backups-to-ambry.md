@@ -9,7 +9,7 @@ summary: >-
   Copied all 268 existing backups to Ambry, pointed both nightly jobs at it, and proved it with restores compared against the live data.
   VM 150, the backup server inside the machine it was protecting, is off.
 verified: 2026-12-28
-open: 4
+open: 3
 ---
 
 # Move every backup to Ambry and retire the old backup VM
@@ -70,5 +70,5 @@ VM 150's copy stops at 2026-12-27, so it gets less useful every day.
 
 - [ ] Off-site copy. This is the largest remaining gap.
 - [ ] Wait for about two weeks of clean nights (to 2027-01-10) before wiping VM 150's 2 TB disk for the [new media pool](../../todo/2026-12-27-storage-layout.md).
-- [ ] Remove the leftovers: Wazuh agent 021 (`pbs`), and Ambry's sync job `from-vm150` with its remote.
-- [ ] Take 150 out of `VM_IDS` in `homelab-update`. It's harmless for now, because stopped guests are skipped.
+- [ ] Remove the last leftover, Ambry's remote `vm150`, when VM 150 is deleted. Wazuh agent 021 (`pbs`) and the sync job `from-vm150` were removed 2026-12-29.
+- [x] Take 150 out of `VM_IDS` in `homelab-update`. Done 2026-12-29.

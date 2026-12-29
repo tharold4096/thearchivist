@@ -7,9 +7,9 @@ hosts: [vigil, ct102-ntfy, ct115-checkmk, ct116-responder, sentrygate, thearchiv
 tags: [monitoring, alerting, ntfy, gatus, dns]
 summary: >-
   Moved phone alerts from a container on the server to the always-on laptop, and added 14 Gatus checks
-  there, so the lab can report the server being down. Still to test with the server actually off.
+  there, so the lab can report the server being down.
 verified: 2026-12-28
-open: 4
+open: 3
 ---
 
 # Vigil starts watching: ntfy and Gatus off the server
@@ -65,18 +65,20 @@ ntfy ran in CT 102 on the Archivist, so the one failure that mattered most could
 - All 14 checks pass on the installed service.
 - With every target broken, on a test copy sending to a stand-in, all 11 alerts fired. Inside the quiet window only the six always-on ones did.
 - A deliberately failing check on the installed service paged the phone.
+- With the Archivist really off (shut down on 2026-12-28, off the network at 20:55), the "Servers/Archivist" alert reached the phone.
 
 ## Rollback
 
-CT 102 is still running with its old logins and topic.
+CT 102 has been switched off since 2026-12-29, with its old logins and topic intact.
 
-1. Restore the `*.bak-20261228-ntfy` copy next to each sender's config (for the watchdogs, in `/root` of CT 110 and 113), and restart `responder`.
-2. Point `ntfy.home.arpa` back at 192.168.10.203 in Unbound.
-3. Subscribe to the old topic on the phone.
+1. Start it with `pct set 102 --onboot 1 && pct start 102`, and add it back to Checkmk.
+2. Restore the `*.bak-20261228-ntfy` copy next to each sender's config (for the watchdogs, in `/root` of CT 110 and 113), and restart `responder`.
+3. Point `ntfy.home.arpa` back at 192.168.10.203 in Unbound.
+4. Subscribe to the old topic on the phone.
 
 ## Follow-ups
 
-- [ ] Turn the Archivist off outside the quiet window and confirm the phone gets the alert.
-- [ ] Retire CT 102 after 2027-01-04 if nothing has needed it, along with its Caddy route and its old tokens.
+- [x] Turn the Archivist off outside the quiet window and confirm the phone gets the alert. Proven 2026-12-28: the Archivist was shut down and left the network at 20:55, and the Gatus alert reached the phone.
+- [ ] Delete CT 102 after 2027-01-04 if nothing has needed it, along with its Caddy route, Wazuh agent 004 and its old tokens. Switched off and removed from Checkmk 2026-12-29.
 - [ ] Decide how ntfy and Gatus get updated. Vigil's unattended upgrades cover Debian only, and Gatus has to be rebuilt by hand.
 - [ ] Add `vigil.home.arpa` to Unbound. It was documented but never resolved.

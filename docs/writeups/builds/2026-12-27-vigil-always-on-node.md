@@ -9,7 +9,7 @@ summary: >-
   Turned an old 512 MB Acer laptop into a headless Debian 13 node that stays up when the server doesn't.
   The base is hardened and monitored; the checks and the alert path come next.
 verified: 2026-12-28
-open: 3
+open: 2
 ---
 
 # Vigil: a hardened always-on node from a 512 MB laptop
@@ -62,7 +62,7 @@ ntfy, Checkmk and Wazuh all run on the Archivist, which powers off every night. 
 
 ## Follow-ups
 
-- [ ] Install an ntfy that keeps working while the Archivist is off, and test it that way. (Installed 2026-12-28; the test is left.)
+- [x] Install an ntfy that keeps working while the Archivist is off, and test it that way. (Installed 2026-12-28. Proven 2026-12-28: the Archivist was shut down and left the network at 20:55, and the Gatus alert reached the phone.)
 - [x] Add the Gatus checks: Sentry, DNS, the internet, and the Archivist being up by 08:00. Done 2026-12-28.
 - [ ] Add an outside dead-man check, so that Vigil or the internet connection failing is noticed too.
 - [ ] Test the low-battery shutdown by unplugging it.

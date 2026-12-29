@@ -39,7 +39,7 @@ set -uo pipefail
 LXC_IDS=(107 100 108 109 110 111 112 113 115 116 117 104 200 102 103)
 # dns-audit jellyfin immich seerr prowlarr sonarr radarr qbittorrent
 # checkmk responder collabora wazuh vaultwarden ntfy caddy
-VM_IDS=(101 106 105 118 119 150)    # samba-vm budget nextcloud couple flows pbs
+VM_IDS=(101 106 105 118 119)    # samba-vm budget nextcloud couple flows
 
 SNAPSHOT_LXC=true
 SNAP_NAME="preupdate"

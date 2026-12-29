@@ -2,32 +2,32 @@
 title: "ct102-ntfy — Old push-notification server"
 date: 2026-09-15
 type: host
-status: running
+status: stopped
 hosts: [ct102-ntfy]
 tags: [lxc]
-summary: "Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04"
-verified: 2026-11-12
+summary: "Old push-notification server, replaced by Vigil; switched off 2026-12-29, kept as the way back until 2027-01-04"
+verified: 2026-12-29
 open: 0
 ---
 
 # ct102-ntfy
 
-> Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04.
+> Old push-notification server, replaced by Vigil; switched off 2026-12-29, kept as the way back until 2027-01-04.
 
 ## At a glance
 
 | | |
 |---|---|
-| **Role** | Old push-notification server; replaced by Vigil 2026-12-28 and kept as the way back until 2027-01-04 |
+| **Role** | Old push-notification server, replaced by Vigil; switched off 2026-12-29, kept as the way back until 2027-01-04 |
 | **Kind** | LXC container (CT 102) |
 | **Runs on** | [thearchivist](../../physical/thearchivist/README.md) |
 | **OS** | Debian 13 |
 | **Address** | 192.168.10.203 |
 | **Resources** | 1 core · 512 MiB RAM · 2 GB root |
 | **Web UI** | None in use; `ntfy.home.arpa` points at [Vigil](../../physical/vigil/README.md) |
-| **Boot** | starts with the host |
-| **Status** | running (observed 2026-11-12) |
-| **Monitored by** | Checkmk, Wazuh agent 004 |
+| **Boot** | does not start with the host |
+| **Status** | stopped 2026-12-29 |
+| **Monitored by** | Nothing (removed from Checkmk 2026-12-29; Wazuh agent 004 stays registered until the container is deleted) |
 | **Backed up by** | vzdump → [Ambry](../../physical/ambry/README.md) nightly 21:00 |
 
 ## Ports

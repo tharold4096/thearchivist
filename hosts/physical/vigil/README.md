@@ -7,12 +7,12 @@ hosts: [vigil]
 tags: [physical, monitoring, alerting]
 summary: "Always-on watcher: phone alerts (ntfy) and the checks that notice when the Archivist is down (Gatus)"
 verified: 2026-12-28
-open: 4
+open: 3
 ---
 
 # vigil
 
-> The one machine meant to stay up and notice when the server doesn't. It runs the lab's phone alerts and 14 checks. Still to prove: an alert with the Archivist actually off.
+> The one machine meant to stay up and notice when the server doesn't. It runs the lab's phone alerts and 14 checks. An alert with the Archivist actually off was proven on 2026-12-28.
 
 ## At a glance
 
@@ -81,7 +81,7 @@ journalctl -u unattended-upgrades --since -7d
 
 ## Known issues / follow-ups
 
-- [ ] The alert path is untested with the Archivist off; tracked in the [to-do](../../../docs/todo/2026-12-25-always-on-monitor-laptop.md).
+- [x] Proven 2026-12-28: the Archivist was shut down and left the network at 20:55, and the Gatus alert reached the phone; tracked in the [to-do](../../../docs/todo/2026-12-25-always-on-monitor-laptop.md).
 - [ ] After the next reboot, confirm `disk-apm.service` ran and `Load_Cycle_Count` holds near 77,716.
 - [ ] Set "power on after AC loss" in the BIOS, if this model has it.
 - [ ] The low-battery shutdown hasn't been tested by unplugging it.

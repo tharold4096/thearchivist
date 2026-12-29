@@ -7,7 +7,7 @@ hosts: [vigil, sentrygate, thearchivist]
 tags: [todo, monitoring, alerting, hardware, laptop]
 summary: "Turn the old 512 MB laptop into a tiny always-on watcher that stays up when the Archivist powers off each night and can still raise an alert if the Archivist or Sentry fails."
 verified: 2026-12-28
-open: 2
+open: 1
 ---
 
 # To-do: Always-on monitoring node on the 512 MB laptop
@@ -22,7 +22,7 @@ open: 2
 | **Why** | Every alert path (ntfy CT 102, Checkmk CT 115, Wazuh CT 104) runs **on** the Archivist. The Archivist powers off at 22:55 every night (`/etc/cron.d/archivist-nightly-off`) and wakes on the RTC, so nothing notices if it doesn't come back, or if it dies during the day |
 | **Recommendation** | A minimal headless Linux with Gatus (one Go binary, about 30 MB of RAM) rather than Uptime Kuma (Node, 150 MB or more), alerting through a path that doesn't touch the Archivist. A NUT client too, so the laptop's battery acts as its UPS |
 | **Depends on** | [Lab switch](2026-12-25-lab-switch.md) |
-| **Blockers** | 1 hardware · 0 software · 1 safety |
+| **Blockers** | 1 hardware · 0 software · 0 safety |
 
 ## Current state
 
@@ -35,7 +35,7 @@ Raise these before starting. Safety blockers come first.
 ### Safety
 
 - [x] **Harden it like any other lab host.** Lab LAN only, SSH keys only, no DNS or DHCP service, unattended security updates, and enrolled in Wazuh and Checkmk. Done 2026-12-27.
-- [ ] **An alert path that works with the Archivist off.** ntfy on CT 102 is down whenever the Archivist is. Either publish to a hard-to-guess topic on ntfy.sh with the message text kept generic, or run a second ntfy on the laptop and subscribe to it from your phone over Tailscale. Test it with the Archivist powered off. ntfy moved to Vigil on 2026-12-28 and pushes reach a locked phone; the test with the Archivist off is left.
+- [x] **An alert path that works with the Archivist off.** ntfy on CT 102 is down whenever the Archivist is. Either publish to a hard-to-guess topic on ntfy.sh with the message text kept generic, or run a second ntfy on the laptop and subscribe to it from your phone over Tailscale. Test it with the Archivist powered off. ntfy moved to Vigil on 2026-12-28 and pushes reach a locked phone. Proven 2026-12-28: the Archivist was shut down and left the network at 20:55, and the Gatus alert reached the phone.
 
 ### Hardware
 

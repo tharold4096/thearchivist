@@ -92,5 +92,5 @@ Restore from the Archivist: `pvesm list ambry`, then `pct restore` or `qmrestore
 
 - [ ] Not in Checkmk or Wazuh, so a dead Ambry shows up only as a failed backup.
 - [ ] Not in `homelab-update`; it has to be patched by hand.
-- [ ] Remove the idle one-time sync job `from-vm150` and its remote `vm150`.
+- [ ] Remove the unused remote `vm150` when VM 150 is deleted. Its one-time sync job `from-vm150` was removed 2026-12-29.
 - [ ] The drive is small: 44% used on 2026-12-28 with 237 GB free. It needs 2 TB or more before the photo and file quotas fill up ([storage layout](../../../docs/todo/2026-12-27-storage-layout.md)).
